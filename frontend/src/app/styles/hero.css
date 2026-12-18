@@ -1,0 +1,196 @@
+.hero {
+  position: relative;
+  padding: 148px 0 0;
+  overflow: hidden;
+  background: var(--cream);
+}
+
+.hero-blob {
+  position: absolute;
+  background: #fff;
+  opacity: 0.92;
+  pointer-events: none;
+  box-shadow: inset 0 -30px 70px rgba(22, 22, 22, 0.035);
+}
+
+.hero-blob-left {
+  left: -280px;
+  top: 60px;
+  width: 660px;
+  height: 620px;
+  border-radius: 47% 53% 58% 42% / 55% 44% 56% 45%;
+  transform: rotate(14deg);
+}
+
+.hero-blob-right {
+  right: -300px;
+  top: -80px;
+  width: 740px;
+  height: 640px;
+  border-radius: 52% 48% 43% 57% / 46% 56% 44% 54%;
+  transform: rotate(-9deg);
+}
+
+.hero-blob-mid {
+  left: 50%;
+  top: 470px;
+  width: 980px;
+  height: 420px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  opacity: 0.55;
+}
+
+.hero-inner {
+  position: relative;
+  text-align: center;
+}
+
+.hero-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px 7px 9px;
+  background: linear-gradient(180deg, #d9ff60, #c8ff2e);
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: clamp(11px, 0.95vw, 13px);
+  letter-spacing: 0.055em;
+  box-shadow: 0 3px 0 rgba(22, 22, 22, 0.16);
+  z-index: 2;
+}
+
+.hero-badge-flower {
+  display: inline-grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: var(--lime);
+  border: 1px solid rgba(22, 22, 22, 0.25);
+  transform: rotate(-8deg);
+  color: var(--orange);
+}
+
+.hero-badge-flower svg {
+  width: 15px;
+  height: 15px;
+}
+
+.hero-title {
+  position: relative;
+  margin: 26px auto 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(42px, 5.7vw, 82px);
+  line-height: 0.96;
+  letter-spacing: 0.005em;
+  z-index: 2;
+}
+
+.hero-line {
+  display: block;
+}
+
+.hero-mascot {
+  position: absolute;
+  left: 15%;
+  top: 206px;
+  width: clamp(78px, 8.4vw, 122px);
+  height: auto;
+  transform: rotate(-13deg);
+  z-index: 3;
+  filter: drop-shadow(0 12px 10px rgba(22, 22, 22, 0.18));
+  pointer-events: none;
+}
+
+.hero-cta {
+  margin-top: 30px;
+  position: relative;
+  z-index: 3;
+}
+
+.hero-cards {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  margin-top: 68px;
+  padding-bottom: 76px;
+}
+
+.hero-card {
+  position: relative;
+  flex: 0 0 clamp(142px, 15.2vw, 214px);
+  margin: 0 -11px;
+  padding: 6px 6px 0;
+  background: var(--cream);
+  border-radius: 18px;
+  box-shadow: 0 26px 34px -20px rgba(22, 22, 22, 0.45), 0 3px 0 rgba(22, 22, 22, 0.05);
+  transform: rotate(var(--rot)) translateY(var(--y));
+  z-index: calc(10 - var(--i));
+  transition: transform 0.25s ease;
+}
+
+.hero-card:hover {
+  transform: rotate(var(--rot)) translateY(calc(var(--y) - 8px));
+}
+
+.hero-card-image {
+  position: relative;
+  border-radius: 13px 13px 0 0;
+  overflow: hidden;
+  background: #dedbd0;
+}
+
+.hero-card-image img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.hero-card-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3px;
+  height: 9px;
+  background-image: radial-gradient(circle, rgba(22, 22, 22, 0.42) 1px, transparent 1.3px);
+  background-size: 9px 9px;
+  opacity: 0.55;
+}
+
+.hero-card-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 68px;
+  padding: 9px 8px 15px;
+  font-size: clamp(10px, 0.95vw, 14px);
+  line-height: 1.25;
+  text-align: center;
+  color: var(--ink);
+}
+
+.hero-seal {
+  display: none;
+}
+
+.hero-portals {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 14px;
+  position: relative;
+  z-index: 3;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 560px) {
+  .hero-portals { gap: 8px; }
+  .hero-portals .btn-outline { padding: 10px 14px; font-size: 13px; }
+}

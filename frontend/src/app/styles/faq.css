@@ -1,0 +1,137 @@
+.faq {
+  padding: 80px 0 110px;
+}
+
+.faq-grid {
+  display: grid;
+  grid-template-columns: 0.86fr 1.14fr;
+  gap: 60px;
+  align-items: start;
+}
+
+.faq-intro {
+  position: sticky;
+  top: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.faq-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(36px, 4vw, 58px);
+  line-height: 1;
+}
+
+.plate-krack {
+  font-size: 0.46em;
+  transform: rotate(-5deg);
+  padding: 10px 16px;
+}
+
+.faq-mascot-wrap {
+  position: relative;
+  margin-top: 18px;
+}
+
+.faq-mascot-wrap img {
+  width: clamp(150px, 16vw, 216px);
+  height: auto;
+  transform: rotate(-6deg);
+  filter: drop-shadow(0 20px 20px rgba(22, 22, 22, 0.2));
+}
+
+.faq-mascot-tag {
+  position: absolute;
+  top: 8px;
+  right: -34px;
+  padding: 8px 14px;
+  background: var(--lime);
+  border: 1.5px solid var(--ink);
+  border-radius: 14px 14px 14px 4px;
+  font-size: 14px;
+  transform: rotate(6deg);
+  box-shadow: 0 3px 0 rgba(22, 22, 22, 0.16);
+}
+
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.faq-item {
+  overflow: hidden;
+  background: #fff;
+  border: 1.5px solid rgba(22, 22, 22, 0.1);
+  border-radius: 16px;
+  box-shadow: 0 16px 24px -22px rgba(22, 22, 22, 0.55);
+}
+
+.faq-item > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: 100%;
+  padding: 21px 22px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.faq-plus {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: 48% 52% 46% 54%;
+  background: var(--lime);
+  border: 1.5px solid rgba(22, 22, 22, 0.14);
+  transition: transform 0.25s ease;
+}
+
+.faq-plus svg {
+  width: 16px;
+  height: 16px;
+}
+
+.faq-item.is-open .faq-plus {
+  transform: rotate(135deg);
+}
+
+.faq-answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s ease;
+}
+
+.faq-answer > div {
+  overflow: hidden;
+}
+
+.faq-item.is-open .faq-answer {
+  grid-template-rows: 1fr;
+}
+
+.faq-answer p {
+  max-width: 60ch;
+  margin: 0;
+  padding: 0 22px 22px;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: rgba(22, 22, 22, 0.72);
+}

@@ -1,0 +1,238 @@
+@font-face {
+  font-family: "Highway Motel Sans";
+  src: url("https://framerusercontent.com/assets/aeoMArwE5o1nep16RSKbP9eJBIM.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --cream: #f7f6f0;
+  --ink: #161616;
+  --lime: #c8ff2e;
+  --orange: #f8330b;
+  --maroon: #580d14;
+  --card-orange: #cf2b09;
+  --font-display: "Highway Motel Sans", "Arial Black", sans-serif;
+  --font-body: var(--font-geist-sans), "Helvetica Neue", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--cream);
+}
+
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+}
+
+img,
+video {
+  max-width: 100%;
+}
+
+.container {
+  width: min(1240px, calc(100% - 80px));
+  margin-inline: auto;
+}
+
+.texture {
+  background-color: var(--cream);
+  background-image: url("https://framerusercontent.com/images/wimD6cmrSw3UJIfW0t63mqUkq0g.png?width=200&height=200");
+  background-size: 140px auto;
+  background-repeat: repeat;
+}
+
+.script {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: lowercase;
+}
+
+section[id] {
+  scroll-margin-top: 110px;
+}
+
+.btn-lime {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px 12px 22px;
+  background: var(--lime);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  box-shadow: 0 4px 0 #161616, 0 14px 22px -14px rgba(0, 0, 0, 0.55);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  white-space: nowrap;
+}
+
+.btn-lime:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #161616, 0 18px 26px -14px rgba(0, 0, 0, 0.5);
+  background: #d3ff59;
+}
+
+.btn-lime:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #161616;
+}
+
+.btn-lime-label {
+  line-height: 1;
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 18px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  color: var(--ink);
+  background: transparent;
+  transition: background 0.18s ease, color 0.18s ease;
+  cursor: pointer;
+}
+
+.btn-outline:hover {
+  background: var(--ink);
+  color: var(--cream);
+}
+
+.seal {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  background: var(--orange);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1;
+  transform: rotate(-8deg);
+  -webkit-mask-image: url("https://framerusercontent.com/images/OBQomMeeKw7CTvWNhkAle5MJec.svg?width=1200&height=1200");
+  mask-image: url("https://framerusercontent.com/images/OBQomMeeKw7CTvWNhkAle5MJec.svg?width=1200&height=1200");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.25));
+}
+
+.seal > span {
+  transform: translateY(1px);
+}
+
+.seal-lg {
+  width: 66px;
+  height: 66px;
+  font-size: 38px;
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #fff;
+  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: clamp(13px, 1.2vw, 17px);
+  letter-spacing: 0.05em;
+  line-height: 1;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.16));
+  white-space: nowrap;
+}
+
+.kicker-strip {
+  min-width: 196px;
+  padding: 19px 26px 16px;
+  background: url("https://framerusercontent.com/images/9bjLKx75GPVNOzDmz7kirqNutE.svg?width=495&height=134")
+    center / 100% 100% no-repeat;
+}
+
+.kicker-blob {
+  min-width: 150px;
+  padding: 20px 32px 18px;
+  background: url("https://framerusercontent.com/images/EyQpRbd1Li81dG0da2chzhqbaGA.svg?width=287&height=135")
+    center / 100% 100% no-repeat;
+}
+
+.plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  background: var(--ink);
+  color: var(--lime);
+  border-radius: 10px;
+  border: 1px solid #000;
+  font-family: var(--font-display);
+  line-height: 1;
+  box-shadow: 0 5px 0 rgba(22, 22, 22, 0.22);
+  white-space: nowrap;
+}
+
+.plate svg {
+  width: 0.85em;
+  height: 0.85em;
+}
+
+.strike {
+  text-decoration: line-through;
+  text-decoration-thickness: 0.09em;
+  text-decoration-color: var(--orange);
+}
+
+.flower-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--lime);
+  flex: 0 0 auto;
+}
+
+.flower-icon svg {
+  width: 14px;
+  height: 14px;
+}

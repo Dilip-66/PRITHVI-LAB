@@ -1,0 +1,869 @@
+[
+  {
+    "slug": "atom-model",
+    "name": "Atom Model",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 16180,
+    "dimensionsMeters": [
+      0.13,
+      0.155,
+      0.224
+    ],
+    "bytes": 878204,
+    "sha256": "1c21d6127fb68a8d638fe9c659ec5a486e67a7320ead27d58b7d32bc0b3b4783",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/atom-model/",
+    "file": "atom-model.glb"
+  },
+  {
+    "slug": "benzene-molecule",
+    "name": "Benzene Molecule",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 12072,
+    "dimensionsMeters": [
+      0.164,
+      0.12,
+      0.246
+    ],
+    "bytes": 720088,
+    "sha256": "479b46ae66828bc405d4314c3675bf0385b623b8196e4c8de7a792a29d8a2bb1",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/benzene-molecule/",
+    "file": "benzene-molecule.glb"
+  },
+  {
+    "slug": "bohr-model",
+    "name": "Bohr Model",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 17734,
+    "dimensionsMeters": [
+      0.188,
+      0.12,
+      0.248
+    ],
+    "bytes": 1089532,
+    "sha256": "5f912ab6a51f8c9a29f94251e22de8e3b5d85565dd03e456784fc6509c5b7715",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/bohr-model/",
+    "file": "bohr-model.glb"
+  },
+  {
+    "slug": "bunsen-burner",
+    "name": "Bunsen Burner",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 9192,
+    "dimensionsMeters": [
+      0.132,
+      0.16,
+      0.207
+    ],
+    "bytes": 607116,
+    "sha256": "1bde0796b6e8af04c3192b3b202773c856e854af79c36b3bf727ea8b22fb18e3",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/bunsen-burner/",
+    "file": "bunsen-burner.glb"
+  },
+  {
+    "slug": "burette",
+    "name": "Burette",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 15396,
+    "dimensionsMeters": [
+      0.17,
+      0.21,
+      0.682
+    ],
+    "bytes": 1008116,
+    "sha256": "cdee9d4362a12500faadf784fe49194c8045d4faa8ca5ef0e20421e185bbe1de",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/burette/",
+    "file": "burette.glb"
+  },
+  {
+    "slug": "caffeine-molecule",
+    "name": "Caffeine Molecule",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 16532,
+    "dimensionsMeters": [
+      0.274,
+      0.171,
+      0.303
+    ],
+    "bytes": 915876,
+    "sha256": "7b21dc24e402c47e380d4a97291653d6e14e06ef2016bd493978542bf54ba740",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/caffeine-molecule/",
+    "file": "caffeine-molecule.glb"
+  },
+  {
+    "slug": "co2-molecule",
+    "name": "CO2 Molecule",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 6560,
+    "dimensionsMeters": [
+      0.112,
+      0.09,
+      0.09
+    ],
+    "bytes": 465960,
+    "sha256": "7097e596e0276b803ef35b9eb90a91c0459c2227747b06e465b4b522a9a31efa",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/co2-molecule/",
+    "file": "co2-molecule.glb"
+  },
+  {
+    "slug": "earth-layers",
+    "name": "Earth Layers Model",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 14126,
+    "dimensionsMeters": [
+      0.2,
+      0.2,
+      0.33
+    ],
+    "bytes": 671732,
+    "sha256": "ac832d42ae31e0017b9896c56e02cb7c0030309be52f7c3e2b4740147c3bf4b8",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/earth-layers/",
+    "file": "earth-layers.glb"
+  },
+  {
+    "slug": "erlenmeyer-flask",
+    "name": "Erlenmeyer Flask",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 6060,
+    "dimensionsMeters": [
+      0.078,
+      0.078,
+      0.142
+    ],
+    "bytes": 398468,
+    "sha256": "74ea56a7367a7671287b96aafa5059bbc264b0e8241e4234428974cd810b2aac",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/erlenmeyer-flask/",
+    "file": "erlenmeyer-flask.glb"
+  },
+  {
+    "slug": "glass-prism",
+    "name": "Glass Prism",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 1692,
+    "dimensionsMeters": [
+      0.26,
+      0.13,
+      0.064
+    ],
+    "bytes": 300464,
+    "sha256": "b1d243f4e4c1270e9ae3a90cdbf17603fb2cff064f570dccdf7d53e66faa4889",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/glass-prism/",
+    "file": "glass-prism.glb"
+  },
+  {
+    "slug": "glucose-molecule",
+    "name": "Glucose Molecule",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 15976,
+    "dimensionsMeters": [
+      0.219,
+      0.205,
+      0.24
+    ],
+    "bytes": 893028,
+    "sha256": "dbdd85e3feeb1b1fd835a0ae1d3cf34cbdcfde74ee7278bac4e7072d7c5bec4a",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/glucose-molecule/",
+    "file": "glucose-molecule.glb"
+  },
+  {
+    "slug": "graduated-cylinder",
+    "name": "Graduated Cylinder",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 9516,
+    "dimensionsMeters": [
+      0.08,
+      0.082,
+      0.255
+    ],
+    "bytes": 544148,
+    "sha256": "a00b6fcb4df3f0446237cedee9e20d95f27d7d756308b15971c592d7712d1551",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/graduated-cylinder/",
+    "file": "graduated-cylinder.glb"
+  },
+  {
+    "slug": "horseshoe-magnet",
+    "name": "Horseshoe Magnet",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 9412,
+    "dimensionsMeters": [
+      0.113,
+      0.149,
+      0.019
+    ],
+    "bytes": 644924,
+    "sha256": "1141f9273ada81bd234cc86ae65834e2d4869c689346830d1af0667aa38ee30a",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/horseshoe-magnet/",
+    "file": "horseshoe-magnet.glb"
+  },
+  {
+    "slug": "beaker",
+    "name": "Lab Beaker",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 5668,
+    "dimensionsMeters": [
+      0.082,
+      0.084,
+      0.14
+    ],
+    "bytes": 403284,
+    "sha256": "3697a0e9c716554e9efb41da57fb11e743b12cbb196a6b185b900ca697f653a8",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/beaker/",
+    "file": "beaker.glb"
+  },
+  {
+    "slug": "lab-bench",
+    "name": "Lab Bench",
+    "category": "Furniture & Interior",
+    "style": "stylized",
+    "triangles": 39728,
+    "dimensionsMeters": [
+      1.52,
+      0.731,
+      1.787
+    ],
+    "bytes": 2752828,
+    "sha256": "e58d4d4d860b419bf7b20c3060375e03c3afd59381ec82830d7a210b570c2ea2",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/furniture/lab-bench/",
+    "file": "lab-bench.glb"
+  },
+  {
+    "slug": "lab-funnel",
+    "name": "Lab Funnel",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 13660,
+    "dimensionsMeters": [
+      0.102,
+      0.102,
+      0.207
+    ],
+    "bytes": 571556,
+    "sha256": "0d34a247fb5ee7b4fa8f11de9c52f58fe1099eb68de525d65c5f1d7cdf94ebd7",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/lab-funnel/",
+    "file": "lab-funnel.glb"
+  },
+  {
+    "slug": "methane-molecule",
+    "name": "Methane Molecule",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 7520,
+    "dimensionsMeters": [
+      0.09,
+      0.09,
+      0.123
+    ],
+    "bytes": 505516,
+    "sha256": "ed7c280fda02174b0be7e2952f3c90a3c8068fe31a9d02695fe7ebb406a23300",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/methane-molecule/",
+    "file": "methane-molecule.glb"
+  },
+  {
+    "slug": "molecule-model",
+    "name": "Molecular Model Kit",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 16182,
+    "dimensionsMeters": [
+      0.334,
+      0.18,
+      0.038
+    ],
+    "bytes": 1084152,
+    "sha256": "15179dcf363a383c319fbbd86a2e95efe81685d54accb7a52de46738d49317fd",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/molecule-model/",
+    "file": "molecule-model.glb"
+  },
+  {
+    "slug": "newtons-cradle",
+    "name": "Newton's Cradle",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 13356,
+    "dimensionsMeters": [
+      0.24,
+      0.14,
+      0.21
+    ],
+    "bytes": 1920140,
+    "sha256": "c2bb0cd5a1d0c12d2f733688ca2ce7c6fadf40fe74c589fa0f9b55f5c7250ed2",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/newtons-cradle/",
+    "file": "newtons-cradle.glb"
+  },
+  {
+    "slug": "pendulum",
+    "name": "Pendulum",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 6512,
+    "dimensionsMeters": [
+      0.18,
+      0.218,
+      0.452
+    ],
+    "bytes": 851020,
+    "sha256": "7c605826dfc95d9ba0223e4c252ba0680c0cd499ce33e9168c68af422e75c1b3",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/pendulum/",
+    "file": "pendulum.glb"
+  },
+  {
+    "slug": "petri-dish",
+    "name": "Petri Dishes",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 18400,
+    "dimensionsMeters": [
+      0.199,
+      0.2,
+      0.032
+    ],
+    "bytes": 804372,
+    "sha256": "14e6d6fab7fb6079ea0af59b84b2c11abc90f5eedb83418430566b9eea55fac5",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/petri-dish/",
+    "file": "petri-dish.glb"
+  },
+  {
+    "slug": "pipette",
+    "name": "Pipette Set",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 19868,
+    "dimensionsMeters": [
+      0.191,
+      0.147,
+      0.357
+    ],
+    "bytes": 1100352,
+    "sha256": "beee3b7eb9803a96916dce436d3d8208aeaf3bdf71773b2dedc1e6bae7a2796c",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/pipette/",
+    "file": "pipette.glb"
+  },
+  {
+    "slug": "retort-stand",
+    "name": "Retort Stand",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 9688,
+    "dimensionsMeters": [
+      0.17,
+      0.21,
+      0.472
+    ],
+    "bytes": 570004,
+    "sha256": "b0c861b35f075e1e32f4f60a3a625d1824650bece28e7011a3f87b4843a75801",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/retort-stand/",
+    "file": "retort-stand.glb"
+  },
+  {
+    "slug": "round-bottom-flask",
+    "name": "Round Bottom Flask",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 8596,
+    "dimensionsMeters": [
+      0.086,
+      0.086,
+      0.161
+    ],
+    "bytes": 558880,
+    "sha256": "417c29961231af9513a214bd8884078dd6968d8e8f3765ebd2b63017e744ac69",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/round-bottom-flask/",
+    "file": "round-bottom-flask.glb"
+  },
+  {
+    "slug": "safety-goggles",
+    "name": "Safety Goggles",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 10560,
+    "dimensionsMeters": [
+      0.218,
+      0.191,
+      0.068
+    ],
+    "bytes": 585320,
+    "sha256": "ec069bf436392abda37b649b3fde1f6c6345f1be969a7c89313fd58d646ba36a",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/safety-goggles/",
+    "file": "safety-goggles.glb"
+  },
+  {
+    "slug": "tesla-coil",
+    "name": "Tesla Coil",
+    "category": "Electronics & Tech",
+    "style": "stylized",
+    "triangles": 16568,
+    "dimensionsMeters": [
+      0.293,
+      0.283,
+      0.364
+    ],
+    "bytes": 908124,
+    "sha256": "91dae2d6d904081538fba77c0478f8c828c88d71f966f9bf2f86fbf2f955b7b1",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/electronics/tesla-coil/",
+    "file": "tesla-coil.glb"
+  },
+  {
+    "slug": "van-de-graaff-generator",
+    "name": "Van de Graaff Generator",
+    "category": "Electronics & Tech",
+    "style": "stylized",
+    "triangles": 13428,
+    "dimensionsMeters": [
+      0.311,
+      0.202,
+      0.588
+    ],
+    "bytes": 719360,
+    "sha256": "57c526aad001b0f205778a21d3e0737c6f150b7c253e58c79d006cdf5166ceed",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/electronics/van-de-graaff-generator/",
+    "file": "van-de-graaff-generator.glb"
+  },
+  {
+    "slug": "water-molecule",
+    "name": "Water Molecule",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 5956,
+    "dimensionsMeters": [
+      0.09,
+      0.09,
+      0.106
+    ],
+    "bytes": 434468,
+    "sha256": "0b532ca4c289d77476c3f17fc0ede29a44a458a906c6663f08a70756fd9485cf",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/water-molecule/",
+    "file": "water-molecule.glb"
+  },
+  {
+    "slug": "ammonia-molecule",
+    "name": "Ammonia Molecule",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 8834,
+    "dimensionsMeters": [
+      0.09,
+      0.09,
+      0.124
+    ],
+    "bytes": 518144,
+    "sha256": "006f3c163cca2745b44ae23463fcd6174108ef43b69101d1eff9dfed11d75204",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/ammonia-molecule/",
+    "file": "ammonia-molecule.glb"
+  },
+  {
+    "slug": "atomic-orbitals",
+    "name": "Atomic Orbitals Model",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 19368,
+    "dimensionsMeters": [
+      0.206,
+      0.206,
+      0.246
+    ],
+    "bytes": 750928,
+    "sha256": "251851e2fd059117c04daaee80b3f8eb2d9ccf5c1b7ce8021b58d2ad8931b772",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/atomic-orbitals/",
+    "file": "atomic-orbitals.glb"
+  },
+  {
+    "slug": "butane-molecule",
+    "name": "Butane Molecule",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 10032,
+    "dimensionsMeters": [
+      0.191,
+      0.162,
+      0.179
+    ],
+    "bytes": 668284,
+    "sha256": "95c377c991e90ea36543aa9ee92a9bc5f032411a4fac00e7feac4d992f4a0e22",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/butane-molecule/",
+    "file": "butane-molecule.glb"
+  },
+  {
+    "slug": "carbon-atom",
+    "name": "Carbon Atom",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 16234,
+    "dimensionsMeters": [
+      0.121,
+      0.12,
+      0.183
+    ],
+    "bytes": 916748,
+    "sha256": "303d3eae93aada834dafd30dde90f8bc54b95cbe109a0a02cab867337272c0c5",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/carbon-atom/",
+    "file": "carbon-atom.glb"
+  },
+  {
+    "slug": "cell-membrane",
+    "name": "Cell Membrane Model",
+    "category": "Anatomy & Science",
+    "style": "stylized",
+    "triangles": 38844,
+    "dimensionsMeters": [
+      0.212,
+      0.152,
+      0.133
+    ],
+    "bytes": 2210692,
+    "sha256": "db9d6eecaf31297d86370c60ec91b63ea7fbd98dd26d8c5cfd41d0a2d09a22fa",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/anatomy/cell-membrane/",
+    "file": "cell-membrane.glb"
+  },
+  {
+    "slug": "cyclohexane",
+    "name": "Cyclohexane Molecule",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 12352,
+    "dimensionsMeters": [
+      0.2,
+      0.171,
+      0.17
+    ],
+    "bytes": 745984,
+    "sha256": "0c288b5aeccfc9c2a54f4192259a473375ad726a01b4ebbf843e1bd0afc79e29",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/cyclohexane/",
+    "file": "cyclohexane.glb"
+  },
+  {
+    "slug": "gold-atom",
+    "name": "Gold Atom",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 38448,
+    "dimensionsMeters": [
+      0.235,
+      0.17,
+      0.304
+    ],
+    "bytes": 2105284,
+    "sha256": "65b0afff13e04f9e5bb59e34a052f8a53ecbf45adf82a01c07f783966c8bf3e8",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/gold-atom/",
+    "file": "gold-atom.glb"
+  },
+  {
+    "slug": "gravity-well",
+    "name": "Gravity Well Model",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 36264,
+    "dimensionsMeters": [
+      0.41,
+      0.41,
+      0.149
+    ],
+    "bytes": 1641192,
+    "sha256": "2c3c823bc9fc8b50d429c4af9979889d6a23f6a2612b5ccb2a079de9efbcea3b",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/gravity-well/",
+    "file": "gravity-well.glb"
+  },
+  {
+    "slug": "greenhouse-effect",
+    "name": "Greenhouse Effect Diorama",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 32247,
+    "dimensionsMeters": [
+      0.468,
+      0.36,
+      0.351
+    ],
+    "bytes": 1392344,
+    "sha256": "6ca6cc8be24945e330cc8c6fe20d7591838f1f606fa408941d76ed944e003327",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/greenhouse-effect/",
+    "file": "greenhouse-effect.glb"
+  },
+  {
+    "slug": "lithium-atom",
+    "name": "Lithium Atom",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 12612,
+    "dimensionsMeters": [
+      0.121,
+      0.12,
+      0.183
+    ],
+    "bytes": 743140,
+    "sha256": "90a317aa221d692a1ab7a5625c84788ddccd617bb033ea1a55ee9af2e10704b5",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/lithium-atom/",
+    "file": "lithium-atom.glb"
+  },
+  {
+    "slug": "lunar-eclipse",
+    "name": "Lunar Eclipse Model",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 10700,
+    "dimensionsMeters": [
+      0.45,
+      0.116,
+      0.206
+    ],
+    "bytes": 536116,
+    "sha256": "01fcab837a94bea207e2e6a15c72ed91d8ee12930fdfa5fd2c6dbaa291c9efbf",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/lunar-eclipse/",
+    "file": "lunar-eclipse.glb"
+  },
+  {
+    "slug": "molecular-geometry-set",
+    "name": "Molecular Geometry Set",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 16226,
+    "dimensionsMeters": [
+      0.688,
+      0.132,
+      0.156
+    ],
+    "bytes": 782092,
+    "sha256": "f068f233597be9a36343411906f43a23236d3ab7017adfacc6918ba678401966",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/molecular-geometry-set/",
+    "file": "molecular-geometry-set.glb"
+  },
+  {
+    "slug": "nitrogen-atom",
+    "name": "Nitrogen Atom",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 16794,
+    "dimensionsMeters": [
+      0.126,
+      0.12,
+      0.188
+    ],
+    "bytes": 935904,
+    "sha256": "082b6590b5a622db2b09a8d85e5cdaafa3ef97bdf41185f7e8d6295ad63ba775",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/nitrogen-atom/",
+    "file": "nitrogen-atom.glb"
+  },
+  {
+    "slug": "molecule-kit",
+    "name": "Organic Chemistry Model Kit",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 31490,
+    "dimensionsMeters": [
+      0.449,
+      0.287,
+      0.263
+    ],
+    "bytes": 2200984,
+    "sha256": "9832c4e590c83e41cf0a9bf5dac8b18675912f4b213bbbd25d68b972d173ce44",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/molecule-kit/",
+    "file": "molecule-kit.glb"
+  },
+  {
+    "slug": "oxygen-atom",
+    "name": "Oxygen Atom",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 18812,
+    "dimensionsMeters": [
+      0.132,
+      0.12,
+      0.183
+    ],
+    "bytes": 1041296,
+    "sha256": "c9dd15cd06a2f61872a9d1f8066e26e83dad5aaff4922d670aac580b7433c867",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/oxygen-atom/",
+    "file": "oxygen-atom.glb"
+  },
+  {
+    "slug": "prokaryotic-cell",
+    "name": "Prokaryotic Cell Model",
+    "category": "Anatomy & Science",
+    "style": "stylized",
+    "triangles": 19456,
+    "dimensionsMeters": [
+      0.4,
+      0.144,
+      0.145
+    ],
+    "bytes": 1342584,
+    "sha256": "db438acaabb6ed4834073b45dcb0f97a3493e57f3ea2bcc088364b1934507391",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/anatomy/prokaryotic-cell/",
+    "file": "prokaryotic-cell.glb"
+  },
+  {
+    "slug": "protein-model",
+    "name": "Protein Ribbon Model",
+    "category": "Anatomy & Science",
+    "style": "stylized",
+    "triangles": 26848,
+    "dimensionsMeters": [
+      0.159,
+      0.13,
+      0.234
+    ],
+    "bytes": 1215388,
+    "sha256": "bbd31bf9558f5dc61e23fd486ec6589c416c64264d100d2f0a24eda529aeed14",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/anatomy/protein-model/",
+    "file": "protein-model.glb"
+  },
+  {
+    "slug": "quantum-computer",
+    "name": "Quantum Computer",
+    "category": "Electronics & Tech",
+    "style": "stylized",
+    "triangles": 38676,
+    "dimensionsMeters": [
+      0.3,
+      0.3,
+      0.486
+    ],
+    "bytes": 1872440,
+    "sha256": "3ea5c664dbf12048f553b98c4187edde8fc21bea6258f48955bc0d4ffbf84651",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/electronics/quantum-computer/",
+    "file": "quantum-computer.glb"
+  },
+  {
+    "slug": "solar-eclipse",
+    "name": "Solar Eclipse Model",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 16564,
+    "dimensionsMeters": [
+      0.413,
+      0.116,
+      0.2
+    ],
+    "bytes": 694344,
+    "sha256": "70ff41f339ff80e4099817cefd41392963b70228502b17c50729b021667cb4fd",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/solar-eclipse/",
+    "file": "solar-eclipse.glb"
+  },
+  {
+    "slug": "uranium-atom",
+    "name": "Uranium Atom",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 38190,
+    "dimensionsMeters": [
+      0.273,
+      0.18,
+      0.338
+    ],
+    "bytes": 2037096,
+    "sha256": "a856a885f2fc5ea018b0d6b886cf8edff990ebd1939b8dd36ee64b09548bce44",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/uranium-atom/",
+    "file": "uranium-atom.glb"
+  },
+  {
+    "slug": "water-cycle",
+    "name": "Water Cycle Diorama",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 36886,
+    "dimensionsMeters": [
+      0.4,
+      0.28,
+      0.343
+    ],
+    "bytes": 1607156,
+    "sha256": "6a055519d2315b25d03fd3f3d385553d752f93b502f8d533593e2c72e57a64eb",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/water-cycle/",
+    "file": "water-cycle.glb"
+  },
+  {
+    "slug": "x-ray-tube",
+    "name": "X-Ray Tube",
+    "category": "Electronics & Tech",
+    "style": "stylized",
+    "triangles": 26560,
+    "dimensionsMeters": [
+      0.41,
+      0.191,
+      0.169
+    ],
+    "bytes": 1344896,
+    "sha256": "b27aaff32737ae0b906b549ee582804896da55d10b3f9b7a3880ed7030f68387",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/electronics/x-ray-tube/",
+    "file": "x-ray-tube.glb"
+  },
+  {
+    "slug": "xef4-molecule",
+    "name": "XeF4 Molecule",
+    "category": "Props & Items",
+    "style": "stylized",
+    "triangles": 12648,
+    "dimensionsMeters": [
+      0.12,
+      0.12,
+      0.145
+    ],
+    "bytes": 598808,
+    "sha256": "2222ac6d4560b986a6d66b77d480879cecdd00711009a4407c7df0a47b7c9cdf",
+    "license": "CC0-1.0",
+    "source": "https://grab3d.com/models/props/xef4-molecule/",
+    "file": "xef4-molecule.glb"
+  }
+]

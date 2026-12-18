@@ -1,0 +1,133 @@
+.sales {
+  padding: 88px 0 84px;
+}
+
+.sales-title-wrap {
+  position: relative;
+}
+
+.sales-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(40px, 5.5vw, 80px);
+  line-height: 0.97;
+  letter-spacing: 0.005em;
+}
+
+.sales-title span {
+  display: block;
+}
+
+.plate-notcash {
+  position: absolute;
+  right: 3%;
+  top: 33%;
+  transform: rotate(-5deg);
+  font-size: clamp(22px, 3vw, 42px);
+  padding: 10px 22px;
+}
+
+.sales-video-wrap {
+  position: relative;
+  margin-top: 38px;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 40px 70px -40px rgba(22, 22, 22, 0.75);
+  background: #1c1c1c;
+}
+
+.sales-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2.32 / 1;
+  object-fit: cover;
+}
+
+.sales-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+  margin-top: 34px;
+}
+
+.sales-card {
+  position: relative;
+  min-height: 288px;
+  padding: 46px 38px 38px;
+  border-radius: 22px;
+  color: var(--cream);
+  background: linear-gradient(155deg, #d83410 0%, #b62508 58%, #a52207 100%);
+  box-shadow: 0 30px 48px -30px rgba(88, 13, 20, 0.75);
+  overflow: hidden;
+}
+
+.sales-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 12% 12%, rgba(255, 255, 255, 0.16), transparent 42%),
+    radial-gradient(circle at 90% 100%, rgba(0, 0, 0, 0.18), transparent 48%);
+  pointer-events: none;
+}
+
+.sales-card-1 {
+  transform: rotate(-1.2deg);
+}
+
+.sales-card-2 {
+  background: linear-gradient(155deg, #b82809 0%, #8c1d05 58%, #7c1a06 100%);
+  transform: translateY(26px) rotate(1deg);
+}
+
+.sales-card-icon {
+  position: absolute;
+  top: 0;
+  left: 34px;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 58px;
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 0 0 22px 22px;
+  color: var(--cream);
+  z-index: 2;
+}
+
+.sales-card-icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.sales-card h3 {
+  position: relative;
+  z-index: 2;
+  margin: 22px 0 14px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(30px, 3.1vw, 44px);
+  line-height: 0.98;
+  max-width: 12ch;
+}
+
+.sales-card h3 .script {
+  color: var(--lime);
+}
+
+.sales-card p {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  max-width: 44ch;
+  font-size: 16.5px;
+  line-height: 1.5;
+  color: rgba(247, 246, 240, 0.9);
+}
+
+.sales-cta {
+  display: flex;
+  justify-content: center;
+  margin-top: 76px;
+}

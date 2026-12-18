@@ -1,0 +1,106 @@
+/* PRITHVI LAB — Bisection Method (Mathematics) lab
+   Indigo-panel variant of the .pl-* design system. */
+
+.math-lab .pl-workbench {
+  background: linear-gradient(180deg, #141833 0%, #0b0f19 55%, #070a14 100%);
+  border-color: #1e1b4b;
+  box-shadow: 0 18px 46px rgba(7, 10, 20, 0.5);
+}
+
+.math-lab .pl-workbench-eyebrow { color: #8b8dc7; }
+.math-lab .pl-workbench-head h2 { color: #e0e7ff; }
+
+.math-lab .pl-tablist {
+  background: #030712;
+  border-color: #1e1b4b;
+}
+.math-lab .pl-tab { color: #8b8dc7; }
+.math-lab .pl-tab:hover { color: #e0e7ff; }
+.math-lab .pl-tab[aria-selected="true"] {
+  background: #312e81;
+  color: #ffffff;
+  border-color: #4f46e5;
+}
+
+.math-lab .pl-stage {
+  background-image:
+    radial-gradient(circle, rgba(165, 180, 252, 0.06) 1.1px, transparent 1.2px),
+    linear-gradient(180deg, rgba(99, 102, 241, 0.08), transparent 45%);
+  border-right-color: rgba(165, 180, 252, 0.1);
+}
+
+.math-lab .pl-rail { background: rgba(224, 231, 255, 0.03); }
+.math-lab .pl-rail-label { color: #c7d2fe; }
+.math-lab .pl-rail-note { color: #8b8dc7; }
+.math-lab .pl-rail-assumption {
+  background: rgba(99, 102, 241, 0.09);
+  border-color: rgba(165, 180, 252, 0.16);
+  color: #a5b4fc;
+}
+.math-lab .pl-status-label { color: #8b8dc7; }
+.math-lab .pl-status-value { color: #e0e7ff; }
+.math-lab .pl-status-value small { color: #8b8dc7; }
+.math-lab .pl-status-text { color: #c7d2fe; }
+
+.math-lab .pl-field-input { background: #0b0f19; color: #e0e7ff; border-color: #312e81; }
+.math-lab .pl-field-input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.35); }
+.math-lab .pl-pause { border-color: rgba(165, 180, 252, 0.16); }
+
+/* Axis/plot SVG */
+.pl-plot-bg { fill: #0a0e1f; }
+.pl-plot-grid { stroke: #1e293b; stroke-width: 1; }
+.pl-plot-axis { stroke: #334155; stroke-width: 1.3; }
+.pl-plot-curve { stroke: #818cf8; stroke-width: 2.4; fill: none; }
+.pl-plot-root { stroke: #f2deb3; stroke-width: 1.4; stroke-dasharray: 5 4; }
+.pl-plot-root-dot { fill: #fbbf24; }
+.pl-plot-bracket { fill: rgba(99, 102, 241, 0.22); }
+.pl-plot-bracket-line { stroke: #6366f1; stroke-width: 1.6; }
+.pl-plot-mid { fill: #fbbf24; }
+.pl-plot-tick { stroke: #334155; }
+.pl-plot-text { fill: #94a3b8; font-size: 10px; font-family: "DM Sans", sans-serif; }
+.pl-plot-text-bright { fill: #e0e7ff; font-size: 11.5px; font-family: "Manrope", sans-serif; font-weight: 700; }
+
+/* Telemetry */
+.pl-telemetry { background: #050814; border: 1px solid #1e1b4b; border-radius: 8px; padding: 10px 14px; }
+.pl-telemetry-title { font-size: 8.5px; letter-spacing: 0.2em; color: #8b8dc7; font-weight: 800; text-transform: uppercase; }
+.pl-telemetry-row { display: flex; justify-content: space-between; gap: 10px; font-size: 10px; border-top: 1px solid rgba(165, 180, 252, 0.08); padding-top: 6px; margin-top: 6px; }
+.pl-telemetry-key { color: #8b8dc7; }
+.pl-telemetry-val { color: #e0e7ff; font-family: "Manrope", sans-serif; font-weight: 700; }
+.pl-telemetry-val.accent { color: #818cf8; }
+
+/* Method-comparison tab */
+.pl-method-cmp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 8px 4px 2px; }
+@media (max-width: 900px) { .pl-method-cmp { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .pl-method-cmp { grid-template-columns: 1fr; } }
+.pl-method-card {
+  background: rgba(49, 46, 129, 0.14); border: 1px solid rgba(99, 102, 241, 0.3);
+  border-radius: 8px; padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 6px;
+}
+.pl-method-card.selected { border-color: #6366f1; background: rgba(99, 102, 241, 0.22); box-shadow: 0 0 0 1px #6366f1; }
+.pl-method-family { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: #a5b4fc; font-weight: 800; }
+.pl-method-name { font-size: 11px; color: #e0e7ff; line-height: 1.4; min-height: 32px; }
+.pl-method-alpha { font-family: Manrope, sans-serif; font-size: 26px; font-weight: 800; color: #ffffff; }
+.pl-method-alpha small { font-size: 11px; color: #a5b4fc; font-weight: 600; }
+.pl-method-throughput { font-size: 10px; color: #8b8dc7; }
+
+/* Bolzano & stability tab */
+.pl-bolzano { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 0; }
+@media (max-width: 900px) { .pl-bolzano { grid-template-columns: 1fr; } }
+.pl-bolzano-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pl-sign-chip {
+  background: rgba(49, 46, 129, 0.18); border: 1px solid rgba(99, 102, 241, 0.35);
+  border-radius: 8px; padding: 12px; text-align: center;
+}
+.pl-sign-chip .pl-sign-label { font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase; color: #a5b4fc; }
+.pl-sign-chip .pl-sign-val { font-family: Manrope, sans-serif; font-size: 22px; font-weight: 800; color: #e0e7ff; margin-top: 4px; }
+.pl-sign-chip.neg .pl-sign-val { color: #fca5a5; }
+.pl-sign-chip.pos .pl-sign-val { color: #86efac; }
+.pl-ivt-banner {
+  margin-top: 12px; padding: 12px 14px; border-radius: 6px;
+  background: rgba(16, 185, 129, 0.12); border: 1px solid #34d399;
+  color: #6ee7b7; font-size: 12px; line-height: 1.5;
+}
+.pl-stability-item { border-top: 1px solid rgba(165, 180, 252, 0.12); padding-top: 8px; margin-top: 8px; }
+.pl-stability-title { color: #e0e7ff; font-size: 11px; font-weight: 700; }
+.pl-stability-note { color: #8b8dc7; font-size: 10px; line-height: 1.5; margin-top: 2px; }
+.pl-stability-tag { color: #818cf8; font-size: 10px; font-family: "DM Sans", sans-serif; margin-top: 3px; }

@@ -1,0 +1,56 @@
+/* PRITHVI LAB — Vernier & micrometer metrology lab
+   Same paper/ink/green editorial system as the pendulum laboratory. */
+
+.vernier-lab { --vernier-jaw: #486c5c; }
+
+/* Reuses tokens + structural classes from pendulum-lab.css (.pl-* family). */
+
+/* ---- Caliper SVG ---- */
+.pl-caliper-beam { fill: #24382f; stroke: #3c564a; stroke-width: 1.5; }
+.pl-caliper-jaw { fill: #2e4a3e; stroke: #486c5c; stroke-width: 1.5; }
+.pl-caliper-cylinder { fill: url(#vernier-metal); stroke: #8a9a8d; stroke-width: 1.4; }
+.pl-caliper-tick { stroke: #d6e2c4; stroke-width: 1; opacity: 0.75; }
+.pl-caliper-tick-major { stroke: #e8ecdd; stroke-width: 1.6; opacity: 0.95; }
+.pl-caliper-vernier-window { fill: #1a2d25; stroke: #486c5c; stroke-width: 1.5; }
+.pl-caliper-vernier-tick { stroke: #f2deb3; stroke-width: 1; opacity: 0.85; }
+.pl-caliper-vernier-tick-major { stroke: #f2deb3; stroke-width: 1.6; }
+.pl-caliper-vernier-zero { stroke: #bc4d2d; stroke-width: 2; }
+.pl-caliper-caliper-glow { filter: drop-shadow(0 0 6px rgba(214,226,196,0.12)); }
+.pl-caliper-label { fill: #9cb294; font-size: 11px; font-family: "DM Sans", sans-serif; }
+.pl-caliper-value { fill: #f2fae9; font-size: 15px; font-weight: 700; font-family: "Manrope", sans-serif; }
+
+/* ---- Tabs 2 & 3 panels ---- */
+.pl-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 8px 4px 2px; }
+@media (max-width: 640px) { .pl-compare { grid-template-columns: 1fr; } }
+.pl-compare-card {
+  background: rgba(0,0,0,0.22);
+  border: 1px solid rgba(214,226,196,0.14);
+  border-radius: 8px;
+  padding: 12px 14px 14px;
+  display: flex; flex-direction: column; gap: 6px; align-items: center;
+}
+.pl-compare-title {
+  font-family: Manrope, sans-serif; font-size: 13px; letter-spacing: 0.14em;
+  color: #f2fae9; text-transform: uppercase;
+}
+.pl-compare-readout {
+  font-family: Manrope, sans-serif; font-size: 26px; font-weight: 800; color: #d6e2c4;
+}
+.pl-compare-note { font-size: 10.5px; color: #9cb294; text-align: center; line-height: 1.5; }
+.pl-compare-hint { font-size: 11px; color: #9cb294; text-align: center; padding: 2px 12px 0; }
+
+.pl-zero-lab { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 0; }
+@media (max-width: 900px) { .pl-zero-lab { grid-template-columns: 1fr; } }
+.pl-zero-readout {
+  font-family: Manrope, sans-serif; font-size: 44px; font-weight: 800; color: #f2fae9; line-height: 1;
+}
+.pl-zero-sub { color: #9cb294; font-size: 11px; margin-top: -6px; }
+.pl-zero-verdict {
+  min-height: 20px; font-size: 12.5px; font-weight: 700; color: #d6e2c4;
+  padding-top: 6px; text-align: center;
+}
+.pl-zero-verdict.ok { color: #d6e2c4; }
+.pl-zero-verdict.bad { color: #e2784f; }
+
+/* ---- Table remove ---- */
+.pl-link-trash { color: #e2784f; }

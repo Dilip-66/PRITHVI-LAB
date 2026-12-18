@@ -1,0 +1,283 @@
+/* Shared Kit Network — landing section. Same editorial system as the rest of the page:
+   cream + grain, ink type, lime + tomato accents, hard offset shadows. */
+
+.equipment-network {
+  position: relative;
+  padding: 88px 0 96px;
+  color: var(--ink);
+  background-color: var(--cream);
+  background-image: url("https://framerusercontent.com/images/wimD6cmrSw3UJIfW0t63mqUkq0g.png?width=200&height=200");
+  background-size: 140px auto;
+  background-repeat: repeat;
+  overflow: hidden;
+}
+
+.equipment-network-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(320px, 460px);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: center;
+}
+
+/* ── Left: story ─────────────────────────────── */
+.en-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.en-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(44px, 5.6vw, 84px);
+  line-height: 0.93;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.en-title .script {
+  color: #d83410;
+  text-transform: lowercase;
+}
+
+.en-lede {
+  margin: 0;
+  max-width: 52ch;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: rgba(22, 22, 22, 0.82);
+}
+
+.en-bullets {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.en-bullets li {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.en-tick {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--lime);
+  border: 1.5px solid var(--ink);
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.en-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.en-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  border-bottom: 2px solid var(--lime);
+  padding-bottom: 2px;
+  transition: border-color 0.15s ease;
+}
+
+.en-secondary:hover {
+  border-bottom-color: var(--ink);
+}
+
+/* ── Right: kit passport card ─────────────────── */
+.en-passport {
+  position: relative;
+  background: #fffdf6;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+  transform: rotate(-1.4deg);
+  box-shadow: 10px 12px 0 var(--ink), 26px 30px 48px -22px rgba(22, 22, 22, 0.45);
+  overflow: hidden;
+}
+
+.en-passport-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  background: var(--ink);
+  color: var(--cream);
+}
+
+.en-passport-kicker {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--lime);
+}
+
+.en-demo-stamp {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+  background: var(--lime);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.en-passport-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.en-passport-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 13px 16px;
+  border-bottom: 1.5px dashed rgba(22, 22, 22, 0.22);
+}
+
+.en-passport-row:last-of-type {
+  border-bottom: 0;
+}
+
+.en-dot {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  margin-top: 4px;
+  border: 1.5px solid var(--ink);
+}
+
+.en-dot--ok { background: #22a355; }
+.en-dot--blocked { background: #f5a623; }
+
+.en-passport-row-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.en-passport-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.en-passport-row-top strong {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.en-code {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  opacity: 0.55;
+  white-space: nowrap;
+}
+
+.en-passport-row-meta {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.6;
+  margin-top: 2px;
+}
+
+.en-passport-row-detail {
+  font-size: 11.5px;
+  line-height: 1.4;
+  margin-top: 3px;
+  opacity: 0.85;
+}
+
+.en-passport-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border-top: 1.5px solid var(--ink);
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.en-foot-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d83410;
+}
+
+@media (max-width: 900px) {
+  .equipment-network-inner {
+    grid-template-columns: 1fr;
+  }
+
+  .en-passport {
+    transform: none;
+    max-width: 480px;
+  }
+}
+
+.en-demo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  padding: 10px 14px;
+  border: 1.5px dashed rgba(22, 22, 22, 0.3);
+  border-radius: 12px;
+}
+
+.en-demo-label {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  color: var(--ink);
+  background: var(--lime);
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.en-demo-creds {
+  font-size: 12px;
+  color: rgba(22, 22, 22, 0.75);
+}
+
+.en-demo-creds strong {
+  color: var(--ink);
+}

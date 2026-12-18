@@ -1,0 +1,156 @@
+.final-cta {
+  position: relative;
+  padding: 86px 0 0;
+  overflow: hidden;
+}
+
+.final-inner {
+  position: relative;
+  z-index: 3;
+}
+
+.cta-cloud {
+  position: relative;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 86px 40px 108px;
+  text-align: center;
+  color: var(--cream);
+  background: linear-gradient(180deg, #701608 0%, #580d14 55%, #580d14 100%);
+}
+
+.cta-cloud::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -70px;
+  height: 72px;
+  background: radial-gradient(circle at 50% 100%, #701608 0 70px, transparent 71px);
+  background-size: 16.66% 100%;
+  background-repeat: repeat-x;
+}
+
+.cta-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 14px;
+  margin: 0 0 30px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(40px, 5.2vw, 76px);
+  line-height: 1.02;
+}
+
+.cta-title .script {
+  color: var(--lime);
+}
+
+.plate-krack-big {
+  font-size: 0.6em;
+  padding: 10px 20px;
+  transform: rotate(4deg);
+}
+
+.cta-btn {
+  font-size: 18px;
+}
+
+.final-stickers {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.final-sticker {
+  position: absolute;
+  height: auto;
+  filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.16));
+}
+
+.fs-1 {
+  left: 3%;
+  top: 40%;
+  width: 156px;
+  transform: rotate(-8deg);
+}
+
+.fs-2 {
+  right: 5%;
+  top: 8%;
+  width: 112px;
+  transform: rotate(9deg);
+}
+
+.fs-3 {
+  left: 9%;
+  top: 6%;
+  width: 58px;
+  transform: rotate(-12deg);
+}
+
+.fs-4 {
+  right: 12%;
+  bottom: 16%;
+  width: 60px;
+  transform: rotate(7deg);
+}
+
+.fs-5 {
+  left: 16%;
+  bottom: 5%;
+  width: 84px;
+  transform: rotate(-5deg);
+}
+
+.fs-6 {
+  right: 3%;
+  bottom: 6%;
+  width: 96px;
+  transform: rotate(7deg);
+}
+
+.final-spark {
+  position: absolute;
+  right: 24%;
+  top: 5%;
+  width: 42px;
+  color: var(--orange);
+  transform: rotate(10deg);
+}
+
+.final-spark svg {
+  width: 100%;
+  height: auto;
+}
+
+.cta-portals {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 16px;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 3;
+}
+
+.cta-portal-btn {
+  font-size: 15px;
+  padding: 13px 20px;
+  border-color: var(--cream);
+  color: var(--cream);
+}
+
+.cta-portal-btn:hover {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--ink);
+}
+
+@media (max-width: 560px) {
+  .cta-portals { gap: 8px; }
+  .cta-portal-btn { font-size: 13px; padding: 10px 14px; }
+}

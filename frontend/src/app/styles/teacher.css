@@ -1,0 +1,727 @@
+/* PRITHVIX — Teacher & Investigation Workspace
+   Same design language as the landing and lab pages:
+   cream / ink / lime, hard shadows, Highway Motel display type. */
+
+/* =============== App shell (sidebar + main) =============== */
+
+.t-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  background: var(--cream);
+  background-image:
+    radial-gradient(circle at 50% -18%, rgba(200, 255, 46, 0.14), transparent 60%),
+    radial-gradient(rgba(22, 22, 22, 0.05) 1.1px, transparent 1.3px);
+  background-size: 100% 100%, 26px 26px;
+  color: var(--ink);
+}
+
+.t-sidebar {
+  border-right: 2px solid var(--ink);
+  background: var(--ink);
+  color: var(--cream);
+  padding: 22px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.t-side-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 6px 0;
+  text-decoration: none;
+  color: var(--cream);
+}
+
+.t-side-brand .wordmark {
+  font-size: 22px;
+  color: var(--cream);
+}
+
+.t-side-kicker {
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--lime);
+  border: 1px solid var(--lime);
+  border-radius: 6px;
+  padding: 3px 7px;
+  white-space: nowrap;
+}
+
+.t-side-label {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(247, 246, 240, 0.52);
+  padding: 0 10px;
+  margin-top: 4px;
+}
+
+.t-side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.t-side-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  color: rgba(247, 246, 240, 0.85);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1.5px solid transparent;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.t-side-link svg {
+  flex: 0 0 auto;
+  opacity: 0.85;
+}
+
+.t-side-link:hover {
+  background: rgba(247, 246, 240, 0.08);
+  color: #fff;
+}
+
+.t-side-link--active {
+  background: var(--lime);
+  color: var(--ink);
+  border-color: var(--lime);
+}
+
+.t-side-link--active svg {
+  opacity: 1;
+}
+
+.t-side-foot {
+  margin-top: auto;
+  border-top: 1px solid rgba(247, 246, 240, 0.16);
+  padding: 14px 10px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.t-side-teacher {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.t-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--lime);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 17px;
+  border: 1.5px solid var(--cream);
+}
+
+.t-side-teacher-name {
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.2;
+}
+
+.t-side-teacher-role {
+  font-size: 11px;
+  color: rgba(247, 246, 240, 0.6);
+}
+
+.t-side-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: 1.5px solid rgba(247, 246, 240, 0.3);
+  color: var(--cream);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.t-side-logout:hover {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+
+.t-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.t-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 28px;
+  border-bottom: 1.5px solid rgba(22, 22, 22, 0.14);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(247, 246, 240, 0.9);
+  backdrop-filter: blur(8px);
+}
+
+.t-topbar-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: var(--ink);
+}
+
+.t-content {
+  padding: 26px 28px 64px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* =============== KPI cards =============== */
+
+.t-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.t-kpi {
+  border: 1.5px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
+  padding: 14px 16px;
+  box-shadow: 0 5px 0 rgba(22, 22, 22, 0.85);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--ink);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.t-kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 rgba(22, 22, 22, 0.85);
+}
+
+.t-kpi-value {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 1;
+}
+
+.t-kpi-label {
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(22, 22, 22, 0.6);
+}
+
+.t-kpi-sub {
+  font-size: 11px;
+  color: rgba(22, 22, 22, 0.55);
+}
+
+/* =============== Section scaffolding =============== */
+
+.t-section {
+  margin-bottom: 26px;
+}
+
+.t-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.t-section-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 24px;
+  margin: 0;
+  color: var(--ink);
+}
+
+.t-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.t-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+/* =============== Tables =============== */
+
+.t-table-wrap {
+  overflow-x: auto;
+  border: 1.5px solid rgba(22, 22, 22, 0.18);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.t-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.t-table thead th {
+  text-align: left;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(22, 22, 22, 0.55);
+  padding: 12px 14px;
+  border-bottom: 1.5px solid rgba(22, 22, 22, 0.15);
+  white-space: nowrap;
+}
+
+.t-table tbody td {
+  padding: 11px 14px;
+  border-bottom: 1px solid rgba(22, 22, 22, 0.09);
+  vertical-align: middle;
+}
+
+.t-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.t-table tbody tr:nth-child(even) {
+  background: rgba(22, 22, 22, 0.025);
+}
+
+/* =============== Badges & pills =============== */
+
+.t-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 4px 11px;
+  border: 1.5px solid rgba(22, 22, 22, 0.35);
+  color: var(--ink);
+  background: #fff;
+  white-space: nowrap;
+}
+
+.t-badge--draft { background: #fff; }
+.t-badge--active { background: var(--lime); border-color: var(--ink); }
+.t-badge--paused { background: #fde68a; border-color: #b45309; color: #7c2d12; }
+.t-badge--closed { background: #161616; color: var(--cream); border-color: #161616; }
+.t-badge--submitted { background: #dbeafe; border-color: #1d4ed8; color: #1e3a8a; }
+.t-badge--reviewed,
+.t-badge--accepted { background: var(--lime); border-color: var(--ink); }
+.t-badge--returned_for_correction,
+.t-badge--returned { background: #ffedd5; border-color: #c2410c; color: #7c2d12; }
+.t-badge--rejected { background: #fee2e2; border-color: #b91c1c; color: #7f1d1d; }
+.t-badge--pending { background: #fef9c3; border-color: #a16207; color: #713f12; }
+.t-badge--not_started { background: rgba(22, 22, 22, 0.05); color: rgba(22, 22, 22, 0.6); }
+.t-badge--shared_device,
+.t-badge--student_devices { background: #ede9fe; border-color: #6d28d9; color: #4c1d95; }
+
+.t-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+}
+
+/* =============== Buttons =============== */
+
+.t-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: var(--lime);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink);
+  transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+  text-decoration: none;
+}
+
+.t-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 var(--ink);
+  filter: brightness(1.03);
+}
+
+.t-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.t-btn--ghost {
+  background: transparent;
+  border-color: rgba(22, 22, 22, 0.35);
+  box-shadow: none;
+}
+
+.t-btn--ink {
+  background: var(--ink);
+  color: var(--lime);
+  box-shadow: 0 3px 0 rgba(22, 22, 22, 0.4);
+}
+
+.t-btn--danger {
+  background: var(--orange);
+  color: #fff;
+  border-color: #a12609;
+  box-shadow: 0 3px 0 #a12609;
+}
+
+.t-btn--sm {
+  padding: 7px 12px;
+  font-size: 12px;
+  border-radius: 9px;
+}
+
+/* =============== Cards =============== */
+
+.t-card {
+  border: 1.5px solid rgba(22, 22, 22, 0.16);
+  border-radius: 18px;
+  background: #fff;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.t-card--active {
+  border-color: var(--ink);
+  box-shadow: 0 8px 0 rgba(22, 22, 22, 0.85);
+}
+
+.t-card-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  margin: 0;
+}
+
+.t-card-sub {
+  font-size: 12px;
+  color: rgba(22, 22, 22, 0.6);
+}
+
+.t-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.t-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(22, 22, 22, 0.25);
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(22, 22, 22, 0.03);
+}
+
+.t-chip--lime {
+  background: var(--lime);
+  border-color: var(--ink);
+}
+
+/* =============== Forms =============== */
+
+.t-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.t-label {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(22, 22, 22, 0.6);
+  font-weight: 700;
+}
+
+.t-input,
+.t-select,
+.t-textarea {
+  background: #fff;
+  border: 1.5px solid rgba(22, 22, 22, 0.28);
+  border-radius: 10px;
+  padding: 11px 12px;
+  font-size: 14px;
+  color: var(--ink);
+  outline: none;
+  width: 100%;
+  font-family: var(--font-body);
+}
+
+.t-input:focus,
+.t-select:focus,
+.t-textarea:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(200, 255, 46, 0.55);
+}
+
+.t-textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.t-help {
+  font-size: 12px;
+  color: rgba(22, 22, 22, 0.55);
+}
+
+/* =============== Empty / loading / error =============== */
+
+.t-empty,
+.t-error,
+.t-loading {
+  border: 1.5px dashed rgba(22, 22, 22, 0.3);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.6);
+  padding: 36px 26px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.t-empty-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+
+.t-empty-sub,
+.t-error-sub {
+  font-size: 13px;
+  color: rgba(22, 22, 22, 0.65);
+  max-width: 52ch;
+}
+
+.t-error {
+  border-style: solid;
+  border-color: #b91c1c;
+  background: #fef2f2;
+}
+
+.t-spinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid rgba(22, 22, 22, 0.18);
+  border-top-color: var(--ink);
+  animation: t-spin 0.8s linear infinite;
+}
+
+@keyframes t-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* =============== Workspace stepper =============== */
+
+.t-steps {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 2px 14px;
+  scrollbar-width: thin;
+}
+
+.t-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1.5px solid rgba(22, 22, 22, 0.25);
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 13px 6px 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(22, 22, 22, 0.65);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.t-step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(22, 22, 22, 0.1);
+  font-size: 11px;
+}
+
+.t-step--done {
+  border-color: var(--ink);
+  color: var(--ink);
+  background: #fff;
+}
+
+.t-step--done .t-step-num {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+.t-step--current {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--lime);
+  box-shadow: 0 4px 0 rgba(22, 22, 22, 0.3);
+}
+
+.t-step--current .t-step-num {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+/* =============== Sync status =============== */
+
+.t-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 5px 12px;
+  border: 1.5px solid rgba(22, 22, 22, 0.25);
+  background: #fff;
+}
+
+.t-sync--ok { border-color: #15803d; color: #14532d; background: #f0fdf4; }
+.t-sync--pending { border-color: #a16207; color: #713f12; background: #fefce8; }
+.t-sync--offline { border-color: #b91c1c; color: #7f1d1d; background: #fef2f2; }
+.t-sync--syncing .t-dot { animation: t-pulse 1s ease-in-out infinite; }
+
+@keyframes t-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* =============== Shared-device handover =============== */
+
+.t-handover {
+  min-height: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 14px;
+  border: 2px solid var(--ink);
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--cream);
+  padding: 36px 24px;
+}
+
+.t-handover-title {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 44px);
+  color: var(--lime);
+  margin: 0;
+}
+
+.t-handover-sub {
+  color: rgba(247, 246, 240, 0.75);
+  max-width: 46ch;
+}
+
+/* =============== Responsive =============== */
+
+@media (max-width: 1024px) {
+  .t-shell {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 880px) {
+  .t-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .t-sidebar {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 14px;
+    border-right: none;
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .t-side-label,
+  .t-side-foot {
+    display: none;
+  }
+
+  .t-side-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .t-side-link {
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+
+  .t-content {
+    padding: 20px 16px 56px;
+  }
+
+  .t-topbar {
+    padding: 12px 16px;
+  }
+}

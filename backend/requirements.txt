@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-dotenv
+supabase
+psycopg[binary,pool]>=3.2,<4
+pytest
+httpx
+httpx2

@@ -1,0 +1,42 @@
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / frontend
+node_modules/
+.next/
+dist/
+build/
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# Local dev artifacts
+.playwright-mcp/
+krackerz-*.png
+scripts/_*
+
+# Landing review screenshots
+prithvi-landing-review-*.png
+
+# 3D model assets (excluded from repo — 51 MB of .glb binaries)
+*.glb
+
+# Binary images (excluded from repo - large PNGs fail to push)
+*.png

@@ -1,0 +1,63 @@
+.partnership {
+  padding: 10px 0 88px;
+}
+
+.partner-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 330px;
+  padding: 46px 48px;
+  overflow: hidden;
+  border-radius: 28px;
+  color: var(--cream);
+  background: linear-gradient(155deg, #7d1a0a 0%, #5f0f15 60%, #580d14 100%);
+  box-shadow: 0 40px 60px -44px rgba(88, 13, 20, 0.9);
+}
+
+.partner-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("https://framerusercontent.com/images/wimD6cmrSw3UJIfW0t63mqUkq0g.png?width=200&height=200");
+  background-size: 140px;
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+.partner-cloud {
+  position: absolute;
+  right: -120px;
+  bottom: -190px;
+  width: 560px;
+  height: 470px;
+  border-radius: 52% 48% 44% 56% / 58% 52% 48% 42%;
+  background: rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+}
+
+.partner-copy {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 660px;
+}
+
+.partner-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(28px, 3.1vw, 44px);
+  line-height: 1.04;
+}
+
+.partner-title .script {
+  color: var(--lime);
+}
+
+.partner-cta {
+  margin-top: 4px;
+}
