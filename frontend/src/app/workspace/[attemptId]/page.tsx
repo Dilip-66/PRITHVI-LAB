@@ -85,7 +85,11 @@ function mergeWithPending(
 ) {
   let prediction = attempt.prediction;
   let explanation = attempt.explanation;
-  const trials = [...attempt.trials];
+
+  // Start with the server‑provided trials as the base — never lose existing trials.
+  const existingTrials = attempt.trials ?? [];
+  const trialSet = new Set(existingTrials.map((t) => t.trial_number));
+  let trials = [...existingTrials];
   const pendingTrials: number[] = [];
   let pendingPrediction = false;
   let pendingExplanation = false;
@@ -100,10 +104,18 @@ function mergeWithPending(
       pendingExplanation = true;
     } else if (op.entity_type === "trial") {
       const payload = op.payload as { trial_number: number; oscillations_count: number; measured_time_s: number; observation_note?: string | null };
-      pendingTrials.push(payload.trial_number);
+      // Skip if this trial number already exists (idempotent replay).
+      if (trialSet.has(payload.trial_number)) {
+        // Still track it as pending so the UI stays in sync, but don't duplicate.
+        if (!pendingTrials.includes(payload.trial_number)) {
+          pendingTrials.push(payload.trial_number);
+        }
+        continue;
+      }
+      trialSet.add(payload.trial_number);
       trials.push({
         trial_number: payload.trial_number,
-        entered_length: attempt.configuration.length_m,
+        entered_length: attempt.configuration?.length_m,
         length_unit: "m",
         entered_time: payload.measured_time_s,
         time_unit: "s",
@@ -114,6 +126,7 @@ function mergeWithPending(
         issue_note: payload.observation_note ?? null,
         created_at: op.created_at,
       });
+      pendingTrials.push(payload.trial_number);
     }
   }
 
@@ -358,9 +371,18 @@ function Workspace() {
     try {
       if (!navigator.onLine || !groupToken) throw new ApiError("Network unavailable", 0);
       await savePredictionAuthed(attempt.attempt_id, payload, groupToken);
+      // Reload from server to confirm persistence before locking UI state.
+      await loadAttempt(attempt.attempt_id, { quiet: true });
+      // Verify the prediction was saved on the server.
+      const savedPrediction = attempt?.prediction;
+      if (!savedPrediction?.predicted_period_s) {
+        setBanner("Prediction could not be verified on server — please try again.");
+        setPredictionSaved(false);
+        return;
+      }
+      // Only lock the UI state after server confirmation.
       setPredictionSaved(true);
       setBanner("Prediction locked in as evidence.");
-      await loadAttempt(attempt.attempt_id, { quiet: true });
     } catch (err) {
       if (err instanceof ApiError && err.status !== 0 && err.status !== 401) {
         setBanner(err.message);
@@ -370,7 +392,7 @@ function Workspace() {
       await enqueueOp({ entity_type: "prediction", attempt_id: attempt.attempt_id, payload });
       setPendingPrediction(true);
       setPendingOpsCount((count) => count + 1);
-      setPredictionSaved(true);
+      // Do NOT set predictionSaved=true here — it will be set when the op syncs successfully.
       setBanner("Prediction saved on this device — it will sync automatically.");
     }
   };
@@ -407,34 +429,51 @@ function Workspace() {
     }
 
     setTrialBusy(true);
-    const localTrialCount = attempt.trials.length + pendingTrials.length;
+    const priorTrialCount = attempt.trials?.length ?? 0;
     try {
       if (!navigator.onLine || !groupToken) throw new ApiError("Network unavailable", 0);
-      await addTrialAuthed(
+      const result = await addTrialAuthed(
         attempt.attempt_id,
         { oscillations_count: oscillations, measured_time_s: time },
         groupToken,
       );
       setTrialTime("");
-      setBanner(`Trial ${localTrialCount + 1} recorded — measurements are never overwritten.`);
+      // Use the server‑returned experiment as the source of truth.
       await loadAttempt(attempt.attempt_id, { quiet: true });
+      const updated = attempt;  // loaded attempt now has the new trial
+      const newTrial = updated.trials.find(
+        (t) => t.trial_number === updated.trials.length
+      );
+      if (newTrial) {
+        setBanner(`Trial ${newTrial.trial_number} recorded — measurements are never overwritten.`);
+      } else {
+        // Fallback: compute next trial number from the updated array.
+        const nextNumber = updated.trials.length;
+        setBanner(`Trial ${nextNumber} recorded — measurements are never overwritten.`);
+      }
     } catch (err) {
       if (err instanceof ApiError && err.status !== 0 && err.status !== 401) {
         setBanner(err.message);
       } else {
+        // Only enqueue as pending for offline retry — NOT as a duplicate.
+        const nextNumber = (attempt.trials?.length ?? 0) + pendingTrials.length + 1;
         await enqueueOp({
           entity_type: "trial",
           attempt_id: attempt.attempt_id,
           payload: {
-            trial_number: localTrialCount + 1,
+            trial_number: nextNumber,
             oscillations_count: oscillations,
             measured_time_s: time,
           },
         });
-        setPendingTrials((prev) => [...prev, localTrialCount + 1]);
+        setPendingTrials((prev) => {
+          // Avoid adding the same trial number twice.
+          if (prev.includes(nextNumber)) return prev;
+          return [...prev, nextNumber];
+        });
         setPendingOpsCount((count) => count + 1);
         setTrialTime("");
-        setBanner(`Trial ${localTrialCount + 1} saved on this device — it will sync automatically.`);
+        setBanner(`Trial ${nextNumber} saved on this device — it will sync automatically.`);
       }
     } finally {
       setTrialBusy(false);

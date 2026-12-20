@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/lib/api", () => ({
   createTeacherInvitation: vi.fn(),
+  listTeacherInvitations: vi.fn(),
   ApiError: class ApiError extends Error {
     constructor(message: string, public status: number) {
       super(message);
@@ -21,14 +22,16 @@ vi.mock("@/lib/api", () => ({
   },
 }));
 
-import { createTeacherInvitation } from "@/lib/api";
+import { createTeacherInvitation, listTeacherInvitations } from "@/lib/api";
 import { ApiError } from "@/lib/api";
 
 const mockCreateInvitation = createTeacherInvitation as ReturnType<typeof vi.fn>;
+const mockListInvitations = listTeacherInvitations as ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   vi.clearAllMocks();
   mockPush.mockClear();
+  mockListInvitations.mockResolvedValue([]);
 });
 
 afterEach(() => {

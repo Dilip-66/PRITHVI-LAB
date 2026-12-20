@@ -7,7 +7,10 @@ import pytest
 from psycopg.types.json import Jsonb
 
 from app.models.experiment import (
+    CalorimetryConfiguration,
     Experiment,
+    ExperimentStatus,
+    ExperimentType,
     PendulumConfiguration,
 )
 from app.repositories.postgres_experiment import (
@@ -252,3 +255,68 @@ def test_repository_does_not_manage_connection_lifecycle(
     connection.commit.assert_not_called()
     connection.rollback.assert_not_called()
     connection.close.assert_not_called()
+
+
+def _calorimetry_experiment() -> Experiment:
+    now = datetime.now(timezone.utc)
+    return Experiment(
+        experiment_id=uuid4(),
+        group_id=uuid4(),
+        title="Calorimetry Investigation",
+        configuration=None,
+        created_at=now,
+        updated_at=now,
+        status=ExperimentStatus.DRAFT,
+        experiment_type=ExperimentType.SOLUTION_CALORIMETRY,
+        calorimetry_configuration=CalorimetryConfiguration(
+            solution_mass_g=100.0,
+            specific_heat_capacity_j_g_k=4.18,
+            acid_concentration_mol_l=1.0,
+            acid_volume_ml=50.0,
+            base_concentration_mol_l=1.0,
+            base_volume_ml=50.0,
+        ),
+    )
+
+
+def test_save_rejects_calorimetry_until_its_migration_is_applied(
+    repository,
+    connection,
+):
+    experiment = _calorimetry_experiment()
+    # measurement columns exist...
+    connection.execute.return_value.fetchone.return_value = (1,)
+    # ...but the experiment_type CHECK does not include calorimetry.
+    connection.execute.return_value.fetchall.return_value = [
+        (
+            "CHECK ((experiment_type = ANY (ARRAY['simple-pendulum'::text, "
+            "'vernier-caliper'::text, 'micrometer'::text])))",
+        )
+    ]
+
+    with pytest.raises(ValueError, match="202612200002_solution_calorimetry"):
+        repository.save(experiment)
+
+    sql = connection.execute.call_args.args[0]
+    assert "INSERT INTO public.experiments" not in sql
+
+
+def test_save_allows_calorimetry_once_constraint_supports_it(
+    repository,
+    connection,
+):
+    experiment = _calorimetry_experiment()
+    connection.execute.return_value.fetchone.return_value = (1,)
+    connection.execute.return_value.fetchall.return_value = [
+        (
+            "CHECK ((experiment_type = ANY (ARRAY['simple-pendulum'::text, "
+            "'vernier-caliper'::text, 'micrometer'::text, "
+            "'solution-calorimetry'::text])))",
+        )
+    ]
+
+    repository.save(experiment)
+
+    sql, parameters = connection.execute.call_args.args
+    assert "INSERT INTO public.experiments" in sql
+    assert parameters[-3] == "solution-calorimetry"

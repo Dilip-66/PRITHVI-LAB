@@ -24,7 +24,7 @@ Supabase authentication is mocked; no live Supabase calls are made.
 import asyncio
 import threading
 from datetime import datetime, timedelta, timezone
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
@@ -145,7 +145,6 @@ def test_concurrent_invitation_redemption(database):
             with patch.object(
                 ta_module,
                 "_resolve_dev_actor",
-                new_callable=AsyncMock,
                 return_value=None,
             ), patch.object(
                 ta_module,
@@ -294,7 +293,6 @@ def test_actor_creation_failure_rolls_back_invitation(database):
         with patch.object(
             ta_module,
             "_resolve_dev_actor",
-            new_callable=AsyncMock,
             return_value=None,
         ), patch.object(
             ta_module,
@@ -376,7 +374,6 @@ def test_actor_creation_failure_rolls_back_invitation(database):
     with patch.object(
         ta_module,
         "_resolve_dev_actor",
-        new_callable=AsyncMock,
         return_value=None,
     ), patch.object(
         ta_module,

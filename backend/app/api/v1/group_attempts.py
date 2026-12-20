@@ -45,6 +45,24 @@ class GroupAttemptCreateRequest(BaseModel):
     pitch_mm: float = Field(default=0.5, gt=0, le=10)
     thimble_divisions: int = Field(default=50, gt=0, le=200)
     max_range_mm: float | None = Field(default=None, gt=0, le=1000)
+    # Optional solution-calorimetry specification (ignored by other
+    # investigations). Nothing is assumed: every value comes from the
+    # client or stays unset until the group enters it.
+    solution_mass_g: float | None = Field(default=None, gt=0, le=100000)
+    specific_heat_capacity_j_g_k: float | None = Field(
+        default=None, gt=0, le=100
+    )
+    calorimeter_heat_capacity_j_k: float = Field(
+        default=0.0, ge=0, le=100000
+    )
+    acid_concentration_mol_l: float | None = Field(
+        default=None, gt=0, le=100
+    )
+    acid_volume_ml: float | None = Field(default=None, gt=0, le=100000)
+    base_concentration_mol_l: float | None = Field(
+        default=None, gt=0, le=100
+    )
+    base_volume_ml: float | None = Field(default=None, gt=0, le=100000)
 
 
 class GroupAttemptSubmitRequest(BaseModel):
@@ -99,6 +117,17 @@ def create_or_get_attempt(
             pitch_mm=payload.pitch_mm,
             thimble_divisions=payload.thimble_divisions,
             max_range_mm=payload.max_range_mm,
+            solution_mass_g=payload.solution_mass_g,
+            specific_heat_capacity_j_g_k=(
+                payload.specific_heat_capacity_j_g_k
+            ),
+            calorimeter_heat_capacity_j_k=(
+                payload.calorimeter_heat_capacity_j_k
+            ),
+            acid_concentration_mol_l=payload.acid_concentration_mol_l,
+            acid_volume_ml=payload.acid_volume_ml,
+            base_concentration_mol_l=payload.base_concentration_mol_l,
+            base_volume_ml=payload.base_volume_ml,
         )
     except Exception as exc:
         raise _handle(exc) from exc

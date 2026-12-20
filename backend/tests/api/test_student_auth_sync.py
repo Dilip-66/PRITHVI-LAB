@@ -8,7 +8,7 @@ skipped gracefully when a Supabase sign-up token cannot be obtained
 """
 
 import os
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -136,7 +136,7 @@ def test_sync_rejects_non_student_identity(client):
                 actor_type=ActorType.TEACHER,
                 display_name="Teacher Linked to Supabase",
                 status=ActorStatus.ACTIVE,
-                user_id=uuid.UUID(user_id),
+                user_id=UUID(user_id),
             )
             repo.save(teacher)
     finally:

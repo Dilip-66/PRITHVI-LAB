@@ -13,6 +13,8 @@ from app.models.experiment import ExperimentStatus, ExperimentType
 from app.models.identity import Actor
 from app.models.investigation import InvestigationStatus
 from app.services.measurement_experiment import MeasurementExperimentService
+from app.services.calorimetry_experiment import CalorimetryExperimentService
+from app.services.bisection_experiment import BisectionExperimentService
 from app.services.pendulum_experiment import PendulumExperimentService
 
 
@@ -27,6 +29,8 @@ class GroupAttemptApplicationService:
         self._unit_of_work = unit_of_work
         self._pendulum = PendulumExperimentService(unit_of_work)
         self._measurement = MeasurementExperimentService(unit_of_work)
+        self._calorimetry = CalorimetryExperimentService(unit_of_work)
+        self._bisection = BisectionExperimentService(unit_of_work)
 
     # -------------------------------------------------------- #
     # Authorization helpers
@@ -115,6 +119,13 @@ class GroupAttemptApplicationService:
         pitch_mm: float = 0.5,
         thimble_divisions: int = 50,
         max_range_mm: float | None = None,
+        solution_mass_g: float | None = None,
+        specific_heat_capacity_j_g_k: float | None = None,
+        calorimeter_heat_capacity_j_k: float = 0.0,
+        acid_concentration_mol_l: float | None = None,
+        acid_volume_ml: float | None = None,
+        base_concentration_mol_l: float | None = None,
+        base_volume_ml: float | None = None,
     ) -> dict:
         """Create the group's pendulum attempt, or return the existing one.
 
@@ -208,6 +219,13 @@ class GroupAttemptApplicationService:
             pitch_mm=pitch_mm,
             thimble_divisions=thimble_divisions,
             max_range_mm=max_range_mm,
+            solution_mass_g=solution_mass_g,
+            specific_heat_capacity_j_g_k=specific_heat_capacity_j_g_k,
+            calorimeter_heat_capacity_j_k=calorimeter_heat_capacity_j_k,
+            acid_concentration_mol_l=acid_concentration_mol_l,
+            acid_volume_ml=acid_volume_ml,
+            base_concentration_mol_l=base_concentration_mol_l,
+            base_volume_ml=base_volume_ml,
         )
         self._unit_of_work.investigation.record_audit_event(
             actor_id=actor.actor_id,
@@ -245,8 +263,46 @@ class GroupAttemptApplicationService:
         pitch_mm: float,
         thimble_divisions: int,
         max_range_mm: float | None,
+        solution_mass_g: float | None = None,
+        specific_heat_capacity_j_g_k: float | None = None,
+        calorimeter_heat_capacity_j_k: float = 0.0,
+        acid_concentration_mol_l: float | None = None,
+        acid_volume_ml: float | None = None,
+        base_concentration_mol_l: float | None = None,
+        base_volume_ml: float | None = None,
     ):
         """Create the experiment matching the investigation's experiment key."""
+        if session.experiment_key in (
+            ExperimentType.SOLUTION_CALORIMETRY.value,
+            "solution-calorimetry",
+            "solution-calorimetry-neutralization",
+        ):
+            return self._calorimetry.create_experiment(
+                actor,
+                group_id,
+                title=title,
+                solution_mass_g=solution_mass_g,
+                specific_heat_capacity_j_g_k=specific_heat_capacity_j_g_k,
+                calorimeter_heat_capacity_j_k=(
+                    calorimeter_heat_capacity_j_k
+                ),
+                acid_concentration_mol_l=acid_concentration_mol_l,
+                acid_volume_ml=acid_volume_ml,
+                base_concentration_mol_l=base_concentration_mol_l,
+                base_volume_ml=base_volume_ml,
+            )
+
+        if session.experiment_key in (
+            ExperimentType.BISECTION_METHOD.value,
+            "bisection-method",
+            "bisection-method-root-convergence",
+        ):
+            return self._bisection.create_experiment(
+                actor,
+                group_id,
+                title=title,
+            )
+
         if session.experiment_key in (
             ExperimentType.VERNIER_CALIPER.value,
             ExperimentType.MICROMETER.value,
@@ -385,12 +441,25 @@ class GroupAttemptApplicationService:
 
     def _submit_for_type(self, attempt_id: UUID, actor: Actor, reason: str | None):
         experiment = self._unit_of_work.experiments.get_by_id(attempt_id)
-        if experiment is not None and experiment.experiment_type.is_measurement:
-            return self._measurement.submit_experiment(
-                attempt_id,
-                actor,
-                reason=reason or "submitted_for_review",
-            )
+        if experiment is not None:
+            if experiment.experiment_type.is_calorimetry:
+                return self._calorimetry.submit_experiment(
+                    attempt_id,
+                    actor,
+                    reason=reason or "submitted_for_review",
+                )
+            if experiment.experiment_type.is_bisection:
+                return self._bisection.submit_experiment(
+                    attempt_id,
+                    actor,
+                    reason=reason or "submitted_for_review",
+                )
+            if experiment.experiment_type.is_precision_measurement:
+                return self._measurement.submit_experiment(
+                    attempt_id,
+                    actor,
+                    reason=reason or "submitted_for_review",
+                )
         return self._pendulum.submit_experiment(
             attempt_id,
             actor,
@@ -410,7 +479,163 @@ class GroupAttemptApplicationService:
             "updated_at": experiment.updated_at.isoformat(),
         }
 
-        if experiment.experiment_type.is_measurement:
+        if experiment.experiment_type.is_calorimetry:
+            from app.scientific_engine.calorimetry import (
+                limiting_reagent as _limiting_reagent,
+                moles_from_concentration as _moles_from_concentration,
+            )
+
+            configuration = experiment.calorimetry_configuration
+            prediction = experiment.calorimetry_prediction
+            calorimetry_configuration = None
+            if configuration is not None:
+                acid_mol = _moles_from_concentration(
+                    configuration.acid_concentration_mol_l,
+                    configuration.acid_volume_ml,
+                )
+                base_mol = _moles_from_concentration(
+                    configuration.base_concentration_mol_l,
+                    configuration.base_volume_ml,
+                )
+                reagent = _limiting_reagent(acid_mol, base_mol)
+                calorimetry_configuration = {
+                    "solution_mass_g": configuration.solution_mass_g,
+                    "specific_heat_capacity_j_g_k": (
+                        configuration.specific_heat_capacity_j_g_k
+                    ),
+                    "calorimeter_heat_capacity_j_k": (
+                        configuration.calorimeter_heat_capacity_j_k
+                    ),
+                    "acid_concentration_mol_l": (
+                        configuration.acid_concentration_mol_l
+                    ),
+                    "acid_volume_ml": configuration.acid_volume_ml,
+                    "base_concentration_mol_l": (
+                        configuration.base_concentration_mol_l
+                    ),
+                    "base_volume_ml": configuration.base_volume_ml,
+                    "acid_mol": float(reagent["acid_mol"]),
+                    "base_mol": float(reagent["base_mol"]),
+                    "limiting_reagent": reagent["limiting_reagent"],
+                    "moles_neutralized_mol": float(
+                        reagent["moles_neutralized_mol"]
+                    ),
+                }
+            return {
+                **base,
+                "configuration": None,
+                "measurement_configuration": None,
+                "measurement_readings": [],
+                "measurement_prediction": None,
+                "calorimetry_configuration": calorimetry_configuration,
+                "calorimetry_prediction": (
+                    {
+                        "submitted_at": prediction.submitted_at.isoformat(),
+                        "predicted_molar_enthalpy_kj_mol": (
+                            prediction.predicted_molar_enthalpy_kj_mol
+                        ),
+                        "explanation": prediction.explanation,
+                        "confidence": prediction.confidence,
+                    }
+                    if prediction is not None
+                    else None
+                ),
+                "calorimetry_observations": [
+                    {
+                        "trial_number": observation.trial_number,
+                        "initial_temperature_c": (
+                            observation.initial_temperature_c
+                        ),
+                        "final_temperature_c": (
+                            observation.final_temperature_c
+                        ),
+                        "delta_t_c": (
+                            observation.final_temperature_c
+                            - observation.initial_temperature_c
+                        ),
+                        "status": observation.status.value,
+                        "note": observation.note,
+                        "created_at": observation.created_at.isoformat(),
+                    }
+                    for observation in experiment.calorimetry_observations
+                ],
+                "prediction": None,
+                "theory": None,
+                "simulation": None,
+                "trials": [],
+            }
+
+        if experiment.experiment_type.is_bisection:
+            configuration = experiment.bisection_configuration
+            prediction = experiment.bisection_prediction
+            result = experiment.bisection_result
+            return {
+                **base,
+                "configuration": None,
+                "measurement_configuration": None,
+                "measurement_readings": [],
+                "measurement_prediction": None,
+                "calorimetry_configuration": None,
+                "calorimetry_prediction": None,
+                "calorimetry_observations": [],
+                "bisection_configuration": (
+                    {
+                        "expression": configuration.expression,
+                        "lower_bound": configuration.lower_bound,
+                        "upper_bound": configuration.upper_bound,
+                        "tolerance": configuration.tolerance,
+                        "max_iterations": configuration.max_iterations,
+                    }
+                    if configuration is not None
+                    else None
+                ),
+                "bisection_prediction": (
+                    {
+                        "submitted_at": prediction.submitted_at.isoformat(),
+                        "predicted_root": prediction.predicted_root,
+                        "explanation": prediction.explanation,
+                        "confidence": prediction.confidence,
+                    }
+                    if prediction is not None
+                    else None
+                ),
+                "bisection_result": (
+                    {
+                        "root": result.root,
+                        "residual": result.residual,
+                        "absolute_residual": result.absolute_residual,
+                        "converged": result.converged,
+                        "convergence_status": result.convergence_status,
+                        "termination_reason": result.termination_reason,
+                        "iterations": [
+                            {
+                                "iteration": item.iteration,
+                                "left_endpoint": item.left_endpoint,
+                                "right_endpoint": item.right_endpoint,
+                                "midpoint": item.midpoint,
+                                "f_left": item.f_left,
+                                "f_right": item.f_right,
+                                "f_mid": item.f_mid,
+                                "interval_width": item.interval_width,
+                                "error_estimate": item.error_estimate,
+                            }
+                            for item in result.iterations
+                        ],
+                        "final_lower": result.final_lower,
+                        "final_upper": result.final_upper,
+                        "final_interval_width": result.final_interval_width,
+                        "error_estimate": result.error_estimate,
+                    }
+                    if result is not None
+                    else None
+                ),
+                "prediction": None,
+                "theory": None,
+                "simulation": None,
+                "trials": [],
+            }
+
+        if experiment.experiment_type.is_precision_measurement:
             configuration = experiment.measurement_configuration
             prediction = experiment.measurement_prediction
             return {

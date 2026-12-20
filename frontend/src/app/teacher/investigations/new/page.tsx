@@ -89,6 +89,59 @@ const EXPERIMENTS = [
       "Clean the anvil faces before closing",
     ],
   },
+  {
+    key: "solution-calorimetry-neutralization",
+    title: "Solution Calorimetry",
+    subject: "Chemistry",
+    grade: "Classes 9–10",
+    version: "1.0.0",
+    duration: "40–50 min",
+    objectives: [
+      "Record initial and final temperatures of a neutralization",
+      "Determine the limiting reagent from concentrations and volumes",
+      "Calculate the heat of reaction and the molar enthalpy of neutralization",
+    ],
+    materials: [
+      "Vacuum-insulated (Dewar) calorimeter with lid",
+      "Thermometer (0.1 °C or better) or thermistor probe",
+      "Measuring cylinders (50 mL and 100 mL)",
+      "1.0 M hydrochloric acid and 1.0 M sodium hydroxide",
+      "Stirrer or glass rod",
+      "Balance for the solution mass",
+    ],
+    alternatives: [
+      "A polystyrene-cup calorimeter with a lid works for the same heat balance",
+      "Any strong acid/base pair with stated concentrations works; record the actual values",
+    ],
+    safety: [
+      "Wear goggles and gloves — both solutions are corrosive",
+      "Add base to acid slowly and stir; avoid splashing",
+      "Handle hot/cold glassware with care and keep the lid on between readings",
+    ],
+  },
+  {
+    key: "bisection-method-root-convergence",
+    title: "Bisection Method",
+    subject: "Mathematics",
+    grade: "Classes 9–10",
+    version: "1.0.0",
+    duration: "30–40 min",
+    objectives: [
+      "Bracket a root using a sign change in f(x)",
+      "Apply the Bisection Method step by step",
+      "Interpret convergence, residual and interval width",
+    ],
+    materials: [
+      "Function f(x) to investigate",
+      "Calculator / computation workspace",
+      "Graph or sign table (optional)",
+    ],
+    alternatives: ["Any continuous function with a sign-change interval works"],
+    safety: [
+      "No physical safety hazards; verify inputs before running calculations",
+      "Use the supported function syntax only (no code execution)",
+    ],
+  },
 ] as const;
 
 type ExperimentOption = (typeof EXPERIMENTS)[number];

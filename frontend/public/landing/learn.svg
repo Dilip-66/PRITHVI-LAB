@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-labelledby="t">
+  <title id="t">Pendulum experiment on a lab bench with stopwatch and protractor arc</title>
+  <defs>
+    <linearGradient id="bench" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9b6442"/>
+      <stop offset="1" stop-color="#7a4a2b"/>
+    </linearGradient>
+    <radialGradient id="bob" cx="0.35" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#ffb066"/>
+      <stop offset="0.5" stop-color="#f8330b"/>
+      <stop offset="1" stop-color="#b3230a"/>
+    </radialGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#580d14" opacity="0.12"/>
+    </pattern>
+  </defs>
+
+  <!-- background -->
+  <rect width="400" height="500" fill="#f7f6f0"/>
+  <rect width="400" height="500" fill="url(#dots)"/>
+  <circle cx="300" cy="120" r="110" fill="#efe7d2"/>
+  <circle cx="70" cy="300" r="60" fill="#efe7d2" opacity="0.7"/>
+
+  <!-- protractor arc -->
+  <g stroke="#580d14" fill="none">
+    <path d="M135 152 A120 120 0 0 0 375 152" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round" opacity="0.75"/>
+    <g stroke-width="2" opacity="0.6">
+      <line x1="255" y1="32" x2="255" y2="44"/>
+      <line x1="195" y1="41" x2="200" y2="53"/>
+      <line x1="140" y1="68" x2="149" y2="77"/>
+      <line x1="100" y1="112" x2="111" y2="120"/>
+      <line x1="315" y1="41" x2="310" y2="53"/>
+      <line x1="370" y1="68" x2="361" y2="77"/>
+      <line x1="410" y1="112" x2="399" y2="120"/>
+    </g>
+  </g>
+
+  <!-- stand -->
+  <g stroke="#161616" stroke-width="4" stroke-linecap="round">
+    <rect x="72" y="392" width="118" height="16" rx="8" fill="#580d14"/>
+    <line x1="100" y1="392" x2="100" y2="140"/>
+    <line x1="100" y1="140" x2="268" y2="140"/>
+    <circle cx="100" cy="140" r="7" fill="#c8ff2e" stroke-width="3"/>
+    <circle cx="268" cy="140" r="6" fill="#161616"/>
+  </g>
+
+  <!-- string + bob -->
+  <line x1="268" y1="146" x2="268" y2="288" stroke="#161616" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="268" cy="308" r="26" fill="url(#bob)" stroke="#161616" stroke-width="4"/>
+  <ellipse cx="259" cy="298" rx="7" ry="5" fill="#fff" opacity="0.45" transform="rotate(-20 259 298)"/>
+
+  <!-- motion arc -->
+  <path d="M206 320 Q268 380 330 320" stroke="#f8330b" stroke-width="3" fill="none" stroke-dasharray="3 8" stroke-linecap="round" opacity="0.8"/>
+
+  <!-- bench -->
+  <g>
+    <rect x="18" y="404" width="364" height="26" rx="13" fill="url(#bench)" stroke="#161616" stroke-width="4"/>
+    <rect x="52" y="430" width="18" height="42" rx="6" fill="#7a4a2b" stroke="#161616" stroke-width="4"/>
+    <rect x="330" y="430" width="18" height="42" rx="6" fill="#7a4a2b" stroke="#161616" stroke-width="4"/>
+  </g>
+
+  <!-- stopwatch -->
+  <g transform="translate(322 348)">
+    <rect x="-10" y="-34" width="20" height="14" rx="5" fill="#161616"/>
+    <circle r="36" fill="#f7f6f0" stroke="#161616" stroke-width="4"/>
+    <circle r="27" fill="#efe7d2" stroke="#580d14" stroke-width="2.5"/>
+    <line x1="0" y1="0" x2="0" y2="-21" stroke="#f8330b" stroke-width="4" stroke-linecap="round"/>
+    <line x1="0" y1="0" x2="13" y2="9" stroke="#161616" stroke-width="3" stroke-linecap="round"/>
+    <circle r="4" fill="#161616"/>
+    <g stroke="#580d14" stroke-width="2">
+      <line x1="0" y1="-27" x2="0" y2="-22"/>
+      <line x1="19" y1="0" x2="24" y2="0"/>
+      <line x1="-19" y1="0" x2="-24" y2="0"/>
+      <line x1="0" y1="19" x2="0" y2="24"/>
+    </g>
+  </g>
+
+  <!-- ruler -->
+  <g transform="rotate(-6 120 445)">
+    <rect x="52" y="432" width="128" height="26" rx="5" fill="#f7f6f0" stroke="#161616" stroke-width="3.5"/>
+    <g stroke="#161616" stroke-width="2">
+      <line x1="66" y1="432" x2="66" y2="444"/>
+      <line x1="80" y1="432" x2="80" y2="440"/>
+      <line x1="94" y1="432" x2="94" y2="444"/>
+      <line x1="108" y1="432" x2="108" y2="440"/>
+      <line x1="122" y1="432" x2="122" y2="444"/>
+      <line x1="136" y1="432" x2="136" y2="440"/>
+      <line x1="150" y1="432" x2="150" y2="444"/>
+      <line x1="164" y1="432" x2="164" y2="440"/>
+    </g>
+  </g>
+
+  <!-- sparkles -->
+  <g fill="#c8ff2e" stroke="#161616" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M48 74c1.5 8 5 11 12 12-7 1.5-10.5 4.5-12 12-1.5-7.5-5-11-12-12 7-1 10.5-4 12-12Z"/>
+    <path d="M344 250c1 5 3 7 8 8-5 1-7 3-8 8-1-5-3-7-8-8 5-1 7-3 8-8Z"/>
+  </g>
+</svg>

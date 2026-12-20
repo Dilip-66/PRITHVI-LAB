@@ -70,13 +70,11 @@ afterEach(() => {
 });
 
 describe("TeacherLoginForm", () => {
-  it("provides a Create New Account button that navigates to teacher registration", () => {
+  it("provides a Create New Account link with correct href", () => {
     render(<TeacherLoginForm />);
 
-    const button = screen.getByRole("button", { name: /Create a teacher account/ });
-    expect(button.getAttribute("type")).toBe("button");
-    fireEvent.click(button);
-    expect(mockPush).toHaveBeenCalledWith("/teacher/signup");
+    const link = screen.getByRole("link", { name: /Create a teacher account/ });
+    expect(link.getAttribute("href")).toBe("/teacher/signup");
   });
 
   it("does not redirect before authentication and teacher sync succeed", async () => {

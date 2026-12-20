@@ -21,7 +21,12 @@ export interface PendingOp {
     | "explanation"
     | "measurement_prediction"
     | "measurement_reading"
-    | "measurement_configuration";
+    | "measurement_configuration"
+    | "calorimetry_configuration"
+    | "calorimetry_prediction"
+    | "calorimetry_observation"
+    | "bisection_prediction"
+    | "bisection_run";
   attempt_id: string;
   actor_id: string | null;
   created_at: string;
@@ -31,7 +36,12 @@ export interface PendingOp {
     | ExplanationPayload
     | MeasurementPredictionPayload
     | MeasurementReadingPayload
-    | MeasurementConfigurationPayload;
+    | MeasurementConfigurationPayload
+    | CalorimetryConfigurationPayload
+    | CalorimetryPredictionPayload
+    | CalorimetryObservationPayload
+    | BisectionPredictionPayload
+    | BisectionRunPayload;
   sync_status: SyncStatus;
   local_revision: number;
   last_error?: string;
@@ -75,6 +85,43 @@ export interface MeasurementConfigurationPayload {
   pitch_mm?: number;
   thimble_divisions?: number;
   max_range_mm?: number | null;
+}
+
+export interface CalorimetryConfigurationPayload {
+  solution_mass_g?: number;
+  specific_heat_capacity_j_g_k?: number;
+  calorimeter_heat_capacity_j_k?: number;
+  acid_concentration_mol_l?: number;
+  acid_volume_ml?: number;
+  base_concentration_mol_l?: number;
+  base_volume_ml?: number;
+}
+
+export interface CalorimetryPredictionPayload {
+  predicted_molar_enthalpy_kj_mol: number;
+  explanation: string | null;
+  confidence: number | null;
+}
+
+export interface CalorimetryObservationPayload {
+  trial_number: number;
+  initial_temperature_c: number;
+  final_temperature_c: number;
+  note?: string | null;
+}
+
+export interface BisectionPredictionPayload {
+  predicted_root: number;
+  explanation: string | null;
+  confidence: number | null;
+}
+
+export interface BisectionRunPayload {
+  expression: string;
+  lower_bound: number;
+  upper_bound: number;
+  tolerance: number;
+  max_iterations: number;
 }
 
 export interface WorkspaceMirror {

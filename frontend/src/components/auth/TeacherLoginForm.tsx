@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { setToken } from "@/lib/api";
 import {
   getStoredInvitationToken,
@@ -232,21 +233,20 @@ export function TeacherLoginForm() {
       </p>
       <p className="t-help" style={{ margin: "6px 0 0", textAlign: "center" }}>
         New to PRITHVI LAB?{" "}
-        <button
-          type="button"
-          onClick={() => router.push("/teacher/signup")}
+        <Link
+          href="/teacher/signup"
           style={{
             background: "none",
             border: "none",
-            padding: 0,
             cursor: "pointer",
             color: "var(--orange)",
             fontWeight: 700,
             fontSize: "inherit",
+            textDecoration: "none",
           }}
         >
           Create a teacher account
-        </button>
+        </Link>
         .
       </p>
     </form>

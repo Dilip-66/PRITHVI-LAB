@@ -2,13 +2,14 @@
 """PostgreSQL persistence for experiment aggregates."""
 
 from collections.abc import Mapping
+import re
 from typing import Any
 from uuid import UUID
 
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
-from app.models.experiment import Experiment
+from app.models.experiment import Experiment, ExperimentType
 from app.persistence.experiment_serializers import (
     experiment_from_record,
     experiment_to_record,
@@ -50,6 +51,8 @@ class PostgresExperimentRepository:
             raise ValueError("connection cannot be None.")
         self._connection = connection
         self._measurement_columns: bool | None = None
+        self._supported_experiment_types: frozenset[str] | None = None
+        self._experiment_types_checked = False
 
     def _has_measurement_columns(self) -> bool:
         """Whether the optional measurement migration has been applied.
@@ -70,6 +73,37 @@ class PostgresExperimentRepository:
             )
             self._measurement_columns = cursor.fetchone() is not None
         return self._measurement_columns
+
+    def _supports_experiment_type(
+        self, experiment_type: ExperimentType
+    ) -> bool:
+        """Whether the live experiment_type CHECK constraint allows a type.
+
+        The shared database may not have the latest migration. Reading the
+        actual constraint keeps the failure explicit instead of surfacing
+        as an opaque database error mid-transaction.
+        """
+        if not self._experiment_types_checked:
+            cursor = self._connection.execute(
+                """
+                SELECT pg_get_constraintdef(oid)
+                FROM pg_constraint
+                WHERE conrelid = 'public.experiments'::regclass
+                  AND contype = 'c'
+                  AND pg_get_constraintdef(oid) LIKE '%simple-pendulum%'
+                """
+            )
+            rows = cursor.fetchall()
+            values: set[str] = set()
+            for row in rows:
+                values.update(re.findall(r"'([^']+)'", row[0]))
+            self._supported_experiment_types = (
+                frozenset(values) if rows else None
+            )
+            self._experiment_types_checked = True
+
+        supported = self._supported_experiment_types
+        return supported is None or experiment_type.value in supported
 
     @staticmethod
     def _mapping(
@@ -151,6 +185,28 @@ class PostgresExperimentRepository:
             raise ValueError(
                 "Measurement experiments require the measurement migration "
                 "to be applied to the database."
+            )
+        if (
+            experiment.experiment_type.is_calorimetry
+            and not self._supports_experiment_type(
+                experiment.experiment_type
+            )
+        ):
+            raise ValueError(
+                "Solution calorimetry experiments require migration "
+                "202612200002_solution_calorimetry to be applied to the "
+                "database."
+            )
+        if (
+            experiment.experiment_type.is_bisection
+            and not self._supports_experiment_type(
+                experiment.experiment_type
+            )
+        ):
+            raise ValueError(
+                "Bisection Method experiments require migration "
+                "202612200003_bisection_method to be applied to the "
+                "database."
             )
         extra_values = (
             (

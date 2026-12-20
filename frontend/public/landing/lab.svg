@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" role="img" aria-labelledby="t">
+  <title id="t">Cozy science laboratory with a bench of glassware, a molecule model and a magnet</title>
+  <defs>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8dfc8"/>
+      <stop offset="1" stop-color="#d9cdae"/>
+    </linearGradient>
+    <linearGradient id="benchL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9b6442"/>
+      <stop offset="1" stop-color="#6e4126"/>
+    </linearGradient>
+    <pattern id="dotsL" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.5" fill="#580d14" opacity="0.1"/>
+    </pattern>
+  </defs>
+
+  <rect width="600" height="450" fill="#f7f6f0"/>
+  <rect width="600" height="450" fill="url(#dotsL)"/>
+
+  <!-- wall / floor -->
+  <rect x="0" y="222" width="600" height="228" fill="url(#floor)"/>
+  <line x1="0" y1="222" x2="600" y2="222" stroke="#161616" stroke-width="3" opacity="0.25"/>
+
+  <!-- window -->
+  <g>
+    <rect x="420" y="52" width="130" height="128" rx="8" fill="#cfe9ea" stroke="#161616" stroke-width="4"/>
+    <circle cx="466" cy="88" r="16" fill="#c8ff2e" stroke="#161616" stroke-width="3"/>
+    <path d="M420 150 q28 -26 52 -4 q20 -18 46 2 q16 -10 32 2 v30 h-130Z" fill="#9ccf7a" stroke="#161616" stroke-width="3"/>
+    <line x1="485" y1="52" x2="485" y2="180" stroke="#161616" stroke-width="3.5"/>
+    <line x1="420" y1="116" x2="550" y2="116" stroke="#161616" stroke-width="3.5"/>
+  </g>
+
+  <!-- shelf -->
+  <g>
+    <rect x="40" y="120" width="220" height="12" rx="4" fill="#9b6442" stroke="#161616" stroke-width="3.5"/>
+    <g stroke="#161616" stroke-width="3">
+      <rect x="52" y="82" width="34" height="38" rx="6" fill="#f7f6f0"/>
+      <rect x="56" y="100" width="26" height="20" rx="4" fill="#f8330b"/>
+      <rect x="96" y="70" width="26" height="50" rx="6" fill="#c8ff2e"/>
+      <path d="M136 120 v-28 q0 -10 12 -10 q12 0 12 10 v28Z" fill="#f7f6f0"/>
+      <path d="M140 120 v-22 q0 -6 8 -6 q8 0 8 6 v22Z" fill="#580d14"/>
+      <circle cx="192" cy="100" r="20" fill="#f7f6f0"/>
+      <circle cx="192" cy="100" r="13" fill="#efe7d2"/>
+      <path d="M182 100 q10 -14 20 0" fill="none" stroke="#580d14"/>
+    </g>
+    <g transform="translate(232 96)">
+      <path d="M0 24 q-14 -14 -4 -26 q8 12 4 26Z" fill="#9ccf7a" stroke="#161616" stroke-width="3"/>
+      <path d="M0 24 q12 -10 16 -22 q-14 8 -16 22Z" fill="#7bb85c" stroke="#161616" stroke-width="3"/>
+      <path d="M-10 24 h20 l-4 16 h-12Z" fill="#f8330b" stroke="#161616" stroke-width="3"/>
+    </g>
+  </g>
+
+  <!-- hanging lamp -->
+  <g>
+    <line x1="140" y1="0" x2="140" y2="74" stroke="#161616" stroke-width="3"/>
+    <path d="M108 112 q6 -38 32 -38 q26 0 32 38Z" fill="#580d14" stroke="#161616" stroke-width="4" stroke-linejoin="round"/>
+    <ellipse cx="140" cy="114" rx="34" ry="8" fill="#c8ff2e" stroke="#161616" stroke-width="3"/>
+    <path d="M118 128 q22 26 44 0" fill="#c8ff2e" opacity="0.18"/>
+  </g>
+
+  <!-- bench -->
+  <g>
+    <path d="M20 330 L580 330 L560 352 L40 352 Z" fill="url(#benchL)" stroke="#161616" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="40" y="352" width="520" height="18" fill="#6e4126" stroke="#161616" stroke-width="4"/>
+    <rect x="64" y="370" width="24" height="70" fill="#6e4126" stroke="#161616" stroke-width="4"/>
+    <rect x="512" y="370" width="24" height="70" fill="#6e4126" stroke="#161616" stroke-width="4"/>
+  </g>
+
+  <!-- flask with lime liquid -->
+  <g transform="translate(110 296)">
+    <path d="M-14 -60 h28 v34 l30 50 q6 10 -6 10 h-70 q-12 0 -6 -10 l30 -50Z" fill="#f7f6f0" stroke="#161616" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-26 20 h52 l14 14 q4 10 -6 10 h-68 q-10 0 -6 -10Z" fill="#c8ff2e"/>
+    <line x1="-18" y1="-60" x2="18" y2="-60" stroke="#161616" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="-4" cy="16" r="3" fill="#161616" opacity="0.3"/>
+    <circle cx="6" cy="8" r="2" fill="#161616" opacity="0.3"/>
+  </g>
+
+  <!-- beaker with orange liquid -->
+  <g transform="translate(210 300)">
+    <path d="M-26 0 h52 v48 q0 14 -14 14 h-24 q-14 0 -14 -14Z" fill="#f7f6f0" stroke="#161616" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-22 26 h44 v22 q0 10 -10 10 h-24 q-10 0 -10 -10Z" fill="#f8330b"/>
+    <ellipse cx="0" cy="26" rx="22" ry="5" fill="#ff7a4d"/>
+    <line x1="-28" y1="6" x2="-36" y2="6" stroke="#161616" stroke-width="3.5"/>
+    <line x1="28" y1="6" x2="36" y2="6" stroke="#161616" stroke-width="3.5"/>
+    <g fill="#f7f6f0" opacity="0.8">
+      <circle cx="-8" cy="42" r="3.5"/>
+      <circle cx="10" cy="36" r="2.5"/>
+    </g>
+  </g>
+
+  <!-- molecule model -->
+  <g transform="translate(330 290)">
+    <g stroke="#161616" stroke-width="3.5">
+      <line x1="0" y1="0" x2="-34" y2="-26"/>
+      <line x1="0" y1="0" x2="34" y2="-20"/>
+      <line x1="0" y1="0" x2="6" y2="36"/>
+    </g>
+    <circle cx="0" cy="0" r="20" fill="#f8330b" stroke="#161616" stroke-width="3.5"/>
+    <circle cx="-34" cy="-26" r="13" fill="#f7f6f0" stroke="#161616" stroke-width="3.5"/>
+    <circle cx="34" cy="-20" r="13" fill="#f7f6f0" stroke="#161616" stroke-width="3.5"/>
+    <circle cx="6" cy="36" r="11" fill="#c8ff2e" stroke="#161616" stroke-width="3.5"/>
+    <ellipse cx="-6" cy="-6" rx="5" ry="3.5" fill="#fff" opacity="0.5" transform="rotate(-30 -6 -6)"/>
+  </g>
+
+  <!-- horseshoe magnet -->
+  <g transform="translate(452 300)">
+    <path d="M-24 26 v-20 a24 24 0 0 1 48 0 v20 h-14 v-20 a10 10 0 0 0 -20 0 v20Z" fill="#f8330b" stroke="#161616" stroke-width="3.5" stroke-linejoin="round"/>
+    <rect x="-24" y="26" width="14" height="12" fill="#f7f6f0" stroke="#161616" stroke-width="3"/>
+    <rect x="10" y="26" width="14" height="12" fill="#f7f6f0" stroke="#161616" stroke-width="3"/>
+  </g>
+
+  <!-- pipette -->
+  <g transform="translate(510 302) rotate(12)">
+    <rect x="-5" y="-52" width="10" height="56" rx="5" fill="#f7f6f0" stroke="#161616" stroke-width="3.5"/>
+    <path d="M-5 4 q5 18 5 18 q0 -0 5 -18Z" fill="#f7f6f0" stroke="#161616" stroke-width="3"/>
+    <rect x="-5" y="-14" width="10" height="14" fill="#f8330b"/>
+    <rect x="-8" y="-62" width="16" height="12" rx="5" fill="#580d14" stroke="#161616" stroke-width="3"/>
+  </g>
+
+  <!-- sparkles -->
+  <g fill="#c8ff2e" stroke="#161616" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M330 90c1.5 8 5 11 12 12-7 1.5-10.5 4.5-12 12-1.5-7.5-5-11-12-12 7-1 10.5-4 12-12Z"/>
+    <path d="M60 200c1 5 3 7 8 8-5 1-7 3-8 8-1-5-3-7-8-8 5-1 7-3 8-8Z"/>
+  </g>
+</svg>

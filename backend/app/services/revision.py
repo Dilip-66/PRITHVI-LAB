@@ -37,6 +37,12 @@ def create_experiment_revision(
         measurement_configuration=experiment.measurement_configuration,
         measurement_prediction=experiment.measurement_prediction,
         measurement_readings=experiment.measurement_readings,
+        calorimetry_configuration=experiment.calorimetry_configuration,
+        calorimetry_prediction=experiment.calorimetry_prediction,
+        calorimetry_observations=experiment.calorimetry_observations,
+        bisection_configuration=experiment.bisection_configuration,
+        bisection_prediction=experiment.bisection_prediction,
+        bisection_result=experiment.bisection_result,
     )
 
     return ExperimentRevision(

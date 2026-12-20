@@ -7,12 +7,17 @@
  */
 
 import {
+  addCalorimetryObservationAuthed,
   addMeasurementReadingAuthed,
   addTrialAuthed,
   ApiError,
+  runBisectionAuthed,
+  saveBisectionPredictionAuthed,
+  saveCalorimetryPredictionAuthed,
   saveExplanationAuthed,
   saveMeasurementPredictionAuthed,
   savePredictionAuthed,
+  updateCalorimetryConfigurationAuthed,
   updateMeasurementConfigurationAuthed,
 } from "@/lib/api";
 import {
@@ -23,6 +28,11 @@ import {
   type PredictionPayload,
   type TrialPayload,
   type ExplanationPayload,
+  type CalorimetryConfigurationPayload,
+  type CalorimetryObservationPayload,
+  type CalorimetryPredictionPayload,
+  type BisectionPredictionPayload,
+  type BisectionRunPayload,
   type MeasurementConfigurationPayload,
   type MeasurementPredictionPayload,
   type MeasurementReadingPayload,
@@ -103,6 +113,53 @@ export async function flushOne(op: PendingOp, token: string, attemptId: string):
     if (op.entity_type === "measurement_configuration") {
       const payload = op.payload as MeasurementConfigurationPayload;
       await updateMeasurementConfigurationAuthed(attemptId, payload, token);
+      return "synced";
+    }
+
+    if (op.entity_type === "calorimetry_observation") {
+      const payload = op.payload as CalorimetryObservationPayload;
+      try {
+        await addCalorimetryObservationAuthed(
+          attemptId,
+          {
+            initial_temperature_c: payload.initial_temperature_c,
+            final_temperature_c: payload.final_temperature_c,
+            trial_number: payload.trial_number,
+            note: payload.note ?? null,
+          },
+          token,
+        );
+      } catch (error) {
+        // A duplicate trial number means a previous flush landed it.
+        if (error instanceof ApiError && error.status === 409) {
+          return "synced";
+        }
+        throw error;
+      }
+      return "synced";
+    }
+
+    if (op.entity_type === "calorimetry_prediction") {
+      const payload = op.payload as CalorimetryPredictionPayload;
+      await saveCalorimetryPredictionAuthed(attemptId, payload, token);
+      return "synced";
+    }
+
+    if (op.entity_type === "calorimetry_configuration") {
+      const payload = op.payload as CalorimetryConfigurationPayload;
+      await updateCalorimetryConfigurationAuthed(attemptId, payload, token);
+      return "synced";
+    }
+
+    if (op.entity_type === "bisection_prediction") {
+      const payload = op.payload as BisectionPredictionPayload;
+      await saveBisectionPredictionAuthed(attemptId, payload, token);
+      return "synced";
+    }
+
+    if (op.entity_type === "bisection_run") {
+      const payload = op.payload as BisectionRunPayload;
+      await runBisectionAuthed(attemptId, payload, token);
       return "synced";
     }
 

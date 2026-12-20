@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import Link from "next/link";
 import {
   createTeacherInvitation,
+  listTeacherInvitations,
   ApiError,
+  type TeacherInvitationListItem,
   type TeacherInvitationResponse,
 } from "@/lib/api";
 
@@ -13,6 +15,26 @@ export default function TeacherInvitationsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invitation, setInvitation] = useState<TeacherInvitationResponse | null>(null);
+  const [invitations, setInvitations] = useState<TeacherInvitationListItem[]>([]);
+  const [loadingInvitations, setLoadingInvitations] = useState(true);
+
+  const loadInvitations = useCallback(async () => {
+    try {
+      setInvitations(await listTeacherInvitations());
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Failed to load your invitations. Try again."
+      );
+    } finally {
+      setLoadingInvitations(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadInvitations();
+  }, [loadInvitations]);
 
   const isValidEmail = (value: string) => {
     const trimmed = value.trim();
@@ -33,6 +55,7 @@ export default function TeacherInvitationsPage() {
     try {
       const created = await createTeacherInvitation(email);
       setInvitation(created);
+      await loadInvitations();
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -235,6 +258,43 @@ export default function TeacherInvitationsPage() {
             </Link>
           </p>
         </form>
+
+        <section className="t-card" style={{ gap: 12, padding: 26 }}>
+          <div>
+            <h2 style={{ margin: 0, fontFamily: "var(--font-display)", fontSize: 26, fontWeight: 400 }}>
+              Your invitations
+            </h2>
+            <p className="t-help" style={{ margin: "6px 0 0" }}>
+              Tokens are shown only once when an invitation is created.
+            </p>
+          </div>
+
+          {loadingInvitations ? (
+            <p className="t-help" style={{ margin: 0 }}>Loading invitations…</p>
+          ) : invitations.length === 0 ? (
+            <p className="t-help" style={{ margin: 0 }}>No invitations created yet.</p>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {invitations.map((item) => (
+                <div
+                  key={item.invitation_id}
+                  className="t-card"
+                  style={{ padding: 14, border: "1px solid rgba(22,22,22,0.16)" }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                    <strong>{item.email}</strong>
+                    <span className="t-help">
+                      {item.is_active ? "Active" : item.used_at ? "Used" : "Expired"}
+                    </span>
+                  </div>
+                  <p className="t-help" style={{ margin: "6px 0 0" }}>
+                    Expires {new Date(item.expires_at).toLocaleString()}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </main>
   );

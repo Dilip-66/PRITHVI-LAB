@@ -787,8 +787,21 @@ export interface TeacherInvitationResponse {
   expires_at: string;
 }
 
+export interface TeacherInvitationListItem {
+  invitation_id: string;
+  email: string;
+  expires_at: string;
+  used_at: string | null;
+  created_at: string;
+  is_active: boolean;
+}
+
 export function createTeacherInvitation(email: string) {
   return request<TeacherInvitationResponse>("POST", "/api/v1/teacher/invitations", { email });
+}
+
+export function listTeacherInvitations() {
+  return request<TeacherInvitationListItem[]>("GET", "/api/v1/teacher/invitations");
 }
 
 export async function classroomInvestigationSummary(classroomId: string) {
@@ -855,6 +868,12 @@ export interface GroupAttemptView {
   measurement_configuration?: MeasurementConfigurationView | null;
   measurement_readings?: MeasurementReadingView[];
   measurement_prediction?: MeasurementPredictionView | null;
+  calorimetry_configuration?: CalorimetryConfigurationView | null;
+  calorimetry_prediction?: CalorimetryPredictionView | null;
+  calorimetry_observations?: CalorimetryObservationView[];
+  bisection_configuration?: BisectionConfigurationView | null;
+  bisection_prediction?: BisectionPredictionView | null;
+  bisection_result?: BisectionResultView | null;
   prediction: { submitted_at: string; predicted_period_s: number | null; explanation: string | null; confidence: number | null } | null;
   theory: { theoretical_period_s: number; model_name: string; model_version: string; assumptions: string[] } | null;
   simulation?: { simulated_period_s: number; simulation_version: string; observations: number[]; created_at: string } | null;
@@ -973,6 +992,218 @@ export function getMeasurementResultsAuthed(attemptId: string, token: string) {
   return request<MeasurementResultsView>(
     "GET",
     `/api/v1/experiments/${attemptId}/measurement-results`,
+    undefined,
+    { tokenOverride: token },
+  );
+}
+
+/* ---------------- Solution calorimetry evidence ---------------- */
+
+export interface CalorimetryConfigurationView {
+  solution_mass_g: number;
+  specific_heat_capacity_j_g_k: number;
+  calorimeter_heat_capacity_j_k: number;
+  acid_concentration_mol_l: number;
+  acid_volume_ml: number;
+  base_concentration_mol_l: number;
+  base_volume_ml: number;
+  acid_mol: number;
+  base_mol: number;
+  limiting_reagent: string;
+  moles_neutralized_mol: number;
+}
+
+export interface CalorimetryPredictionView {
+  submitted_at: string;
+  predicted_molar_enthalpy_kj_mol: number;
+  explanation: string | null;
+  confidence: number | null;
+}
+
+export interface CalorimetryObservationView {
+  trial_number: number;
+  initial_temperature_c: number;
+  final_temperature_c: number;
+  delta_t_c: number;
+  status: string;
+  note: string | null;
+  created_at: string;
+}
+
+export interface CalorimetryObservationResultView {
+  trial_number: number;
+  initial_temperature_c: number;
+  final_temperature_c: number;
+  delta_t_c: number;
+  q_solution_j: number;
+  q_calorimeter_j: number;
+  q_reaction_j: number;
+  heat_released_kj: number;
+  molar_enthalpy_kj_mol: number;
+}
+
+export interface CalorimetryResultsView {
+  experiment_id: string;
+  number_of_observations: number;
+  solution_mass_g: number;
+  specific_heat_capacity_j_g_k: number;
+  calorimeter_heat_capacity_j_k: number;
+  acid_mol: number;
+  base_mol: number;
+  limiting_reagent: string;
+  moles_neutralized_mol: number;
+  observation_results: CalorimetryObservationResultView[];
+  mean_molar_enthalpy_kj_mol: number;
+  standard_deviation_kj_mol: number | null;
+  standard_error_kj_mol: number | null;
+  predicted_molar_enthalpy_kj_mol: number | null;
+  prediction_absolute_error_kj_mol: number | null;
+  prediction_percentage_error_percent: number | null;
+  assumptions: string[];
+}
+
+
+export interface BisectionConfigurationView {
+  expression: string;
+  lower_bound: number;
+  upper_bound: number;
+  tolerance: number;
+  max_iterations: number;
+}
+
+export interface BisectionPredictionView {
+  submitted_at: string;
+  predicted_root: number;
+  explanation: string | null;
+  confidence: number | null;
+}
+
+export interface BisectionIterationView {
+  iteration: number;
+  left_endpoint: number;
+  right_endpoint: number;
+  midpoint: number;
+  f_left: number;
+  f_right: number;
+  f_mid: number;
+  interval_width: number;
+  error_estimate: number;
+}
+
+export interface BisectionResultView {
+  root: number;
+  residual: number;
+  absolute_residual: number;
+  converged: boolean;
+  convergence_status: string;
+  termination_reason: string;
+  iterations: BisectionIterationView[];
+  final_lower: number;
+  final_upper: number;
+  final_interval_width: number;
+  error_estimate: number;
+}
+export interface CalorimetryConfigurationPayload {
+  solution_mass_g?: number;
+  specific_heat_capacity_j_g_k?: number;
+  calorimeter_heat_capacity_j_k?: number;
+  acid_concentration_mol_l?: number;
+  acid_volume_ml?: number;
+  base_concentration_mol_l?: number;
+  base_volume_ml?: number;
+}
+
+export function updateCalorimetryConfigurationAuthed(
+  attemptId: string,
+  body: CalorimetryConfigurationPayload,
+  token: string,
+) {
+  return request<GroupAttemptView>(
+    "PUT",
+    `/api/v1/experiments/${attemptId}/calorimetry-configuration`,
+    body,
+    { tokenOverride: token },
+  );
+}
+
+export function saveCalorimetryPredictionAuthed(
+  attemptId: string,
+  body: { predicted_molar_enthalpy_kj_mol: number; explanation?: string | null; confidence?: number | null },
+  token: string,
+) {
+  return request<GroupAttemptView>(
+    "PUT",
+    `/api/v1/experiments/${attemptId}/calorimetry-prediction`,
+    body,
+    { tokenOverride: token },
+  );
+}
+
+export function addCalorimetryObservationAuthed(
+  attemptId: string,
+  body: {
+    initial_temperature_c: number;
+    final_temperature_c: number;
+    trial_number?: number;
+    note?: string | null;
+  },
+  token: string,
+) {
+  return request<GroupAttemptView>(
+    "POST",
+    `/api/v1/experiments/${attemptId}/calorimetry-observations`,
+    body,
+    { tokenOverride: token },
+  );
+}
+
+export function getCalorimetryResultsAuthed(attemptId: string, token: string) {
+  return request<CalorimetryResultsView>(
+    "GET",
+    `/api/v1/experiments/${attemptId}/calorimetry-results`,
+    undefined,
+    { tokenOverride: token },
+  );
+}
+
+/* ---------------- Bisection method evidence ---------------- */
+
+export function saveBisectionPredictionAuthed(
+  attemptId: string,
+  body: { predicted_root: number; explanation: string | null; confidence: number | null },
+  token: string,
+) {
+  return request<GroupAttemptView>(
+    "PUT",
+    `/api/v1/experiments/${attemptId}/bisection-prediction`,
+    body,
+    { tokenOverride: token },
+  );
+}
+
+export function runBisectionAuthed(
+  attemptId: string,
+  body: {
+    expression?: string;
+    lower_bound?: number;
+    upper_bound?: number;
+    tolerance?: number;
+    max_iterations?: number;
+  },
+  token: string,
+) {
+  return request<GroupAttemptView>(
+    "POST",
+    `/api/v1/experiments/${attemptId}/bisection-run`,
+    body,
+    { tokenOverride: token },
+  );
+}
+
+export function getBisectionResultsAuthed(attemptId: string, token: string) {
+  return request<GroupAttemptView>(
+    "GET",
+    `/api/v1/experiments/${attemptId}/bisection-results`,
     undefined,
     { tokenOverride: token },
   );
@@ -1138,6 +1369,17 @@ export interface ReviewDetailView {
       created_at: string;
     }>;
   } | null;
+  calorimetry?: {
+    configuration: CalorimetryConfigurationView | null;
+    prediction: CalorimetryPredictionView | null;
+    observations: CalorimetryObservationView[];
+    results: CalorimetryResultsView | null;
+  } | null;
+  bisection?: {
+    configuration: BisectionConfigurationView | null;
+    prediction: BisectionPredictionView | null;
+    result: BisectionResultView | null;
+  } | null;
   revisions: Array<{ revision_id: string; revision_number: number; reason: string; created_at: string }>;
   reviews: Array<{ review_id: string; decision: string; feedback: string; reviewed_revision_number: number | null; reviewer_actor_id: string; created_at: string }>;
 }
@@ -1155,4 +1397,151 @@ export function recordReviewDecision(
     `/api/v1/teacher-reviews/${attemptId}/decision`,
     input,
   );
+}
+
+export interface ExperimentReportView {
+  experiment_id: string;
+  session_id: string;
+  title: string;
+  experiment_type: string;
+  status: string;
+  submitted_at: string | null;
+  explanation: string | null;
+  configuration: any | null;
+  prediction: {
+    predicted_period_s: number | null;
+    predicted_value_mm: number | null;
+    explanation: string | null;
+    confidence: number | null;
+  } | null;
+  theory: {
+    theoretical_period_s: number | null;
+    model_name: string;
+    model_version: string;
+    assumptions: string[];
+  } | null;
+  simulation: {
+    simulated_period_s: number | null;
+    simulation_version: string;
+    observations: number[];
+  } | null;
+  trials: Array<{
+    trial_number: number;
+    entered_length: number;
+    length_unit: string;
+    entered_time: number;
+    time_unit: string;
+    oscillations_count: number;
+    calculated_period_s: number | null;
+    status: string;
+    has_issue: boolean;
+    issue_note: string | null;
+    created_at: string;
+  }>;
+  calorimetry: {
+    configuration: {
+      solution_mass_g: number;
+      specific_heat_capacity_j_g_k: number;
+      acid_concentration_mol_l: number;
+      acid_volume_ml: number;
+      base_concentration_mol_l: number;
+      base_volume_ml: number;
+      limiting_reagent: string;
+      moles_neutralized_mol: number;
+    } | null;
+    observations: Array<{
+      trial_number: number;
+      initial_temperature_c: number;
+      final_temperature_c: number;
+      note: string | null;
+      status: string;
+      created_at: string;
+    }>;
+    results: {
+      mean_molar_enthalpy_kj_mol: number | null;
+    } | null;
+  } | null;
+  bisection: {
+    root: number | null;
+    residual: number | null;
+    absolute_residual: number | null;
+    converged: boolean | null;
+    convergence_status: string | null;
+    termination_reason: string | null;
+    iterations_used: number | null;
+    error_estimate: number | null;
+    final_interval_width: number | null;
+    prediction_absolute_error: number | null;
+  } | null;
+  comparison: {
+    average_period_s: number | null;
+    theoretical_period_s: number | null;
+    percentage_error_percent: number | null;
+    prediction_percentage_error_percent: number | null;
+  } | null;
+}
+
+export function getExperimentReport(experimentId: string) {
+  return request<ExperimentReportView>("GET", `/api/v1/teacher-reports/${experimentId}/report`);
+}
+
+export interface ClassroomSummaryView {
+  classroom_id: string;
+  name: string;
+  grade_level: string;
+  academic_year: string;
+  status: string;
+  total_investigations: number;
+  accepted_groups: number;
+  returned_groups: number;
+  rejected_groups: number;
+  pending_reviews: number;
+  investigations: Array<{
+    session_id: string;
+    title: string;
+    status: string;
+    access_mode: string;
+    experiment_key: string;
+    experiment_version: string;
+    total_groups: number;
+    started_groups: number;
+    submitted_groups: number;
+    accepted_groups: number;
+    returned_groups: number;
+    rejected_groups: number;
+    pending_reviews: number;
+    submitted_at: string | null;
+    closed_at: string | null;
+  }>;
+}
+
+export function classroomSummary(classroomId: string) {
+  return request<ClassroomSummaryView>("GET", `/api/v1/teacher-reports/classroom/${classroomId}/summary`);
+}
+
+export interface ExportReportCSVResponse {
+  csv_base64: string;
+  filename: string;
+}
+
+export function exportReportCSV(reportType: "classroom" | "teacher_overview" | "student_experiment", params: Record<string, string>) {
+  return request<ExportReportCSVResponse>("GET", `/api/v1/teacher-reports/export/csv/${reportType}`, params);
+}
+
+export interface ExportReportPDFResponse {
+  pdf_base64: string;
+  filename: string;
+}
+
+export function exportReportPDF(reportType: "classroom" | "teacher_overview" | "student_experiment", params: Record<string, string>) {
+  return request<ExportReportPDFResponse>("GET", `/api/v1/teacher-reports/export/pdf/${reportType}`, params);
+}
+
+export interface TeacherOverviewPDFResponse {
+  pdf_base64: string;
+  filename: string;
+}
+
+export function exportTeacherOverviewPDF() {
+  return request<TeacherOverviewPDFResponse>("GET", `/api/v1/teacher-reports/export/pdf/teacher-overview`);
 }

@@ -15,11 +15,13 @@ import {
   studentAssignments,
   studentDashboard,
   studentProgress,
+  studentExperiment,
 } from "@/lib/student/student-api";
 import type {
   StudentAssignment,
   StudentDashboard,
   StudentProgress as ProgressT,
+  StudentExperiment,
 } from "@/lib/student/student-types";
 import {
   EmptyState,
@@ -91,7 +93,7 @@ export default function StudentDashboardPage() {
 
   return (
     <div className="t-content" style={{ maxWidth: 1180 }}>
-      {/* ── Welcome band ─────────────────────────────── */}
+      {/* ── Welcome band ─────────────────────────────────── */}
       <section
         aria-label="Student welcome"
         style={{
@@ -119,29 +121,19 @@ export default function StudentDashboardPage() {
           }}>
             Welcome, <span style={{ color: "var(--lime)" }}>{student.display_name.toUpperCase()}</span>
           </h1>
-          <p style={{ color: "rgba(247,246,240,0.75)", margin: "10px 0 0", fontSize: 13.5, maxWidth: "52ch" }}>
-            {isAccount
-              ? classrooms.length > 0
-                ? `Member of ${classrooms.map((c) => c.name).join(" · ")}`
-                : "Your account is ready — join a classroom with the code your teacher shares."
-              : `${student.session_title ?? "No active investigation"} · ${student.class_name} · ${student.access_mode === "student_devices" ? "your device" : "shared classroom device"}`}
-          </p>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          {isAccount && classrooms.length === 0 ? (
-            <Link href="/student/join-classroom" className="t-btn" style={{ background: "var(--lime)" }}>
-              Join a classroom →
-            </Link>
-          ) : (
-            <Link href="/student/experiments" className="t-btn" style={{ background: "var(--lime)" }}>
-              Explore experiments →
-            </Link>
-          )}
-          {isAccount && classrooms.length > 0 ? (
-            <Link href="/student/join-classroom" className="t-btn t-btn--ghost" style={{ color: "var(--cream)", borderColor: "rgba(247,246,240,0.4)" }}>
-              Join another classroom
-            </Link>
-          ) : null}
+          {isAccount
+            ? classrooms.length === 0 ? (
+              <Link href="/student/join-classroom" className="t-btn" style={{ background: "var(--lime)" }}>
+                Join a classroom →
+              </Link>
+            ) : (
+              <Link href="/student/join-classroom" className="t-btn t-btn--ghost" style={{ color: "var(--cream)", borderColor: "rgba(247,246,240,0.4)" }}>
+                Join another classroom
+              </Link>
+            )
+            : null}
           <button type="button" className="t-btn t-btn--ghost" style={{ color: "var(--cream)", borderColor: "rgba(247,246,240,0.4)" }} onClick={leave}>
             {isAccount ? "Sign out" : "Leave session"}
           </button>
@@ -293,6 +285,29 @@ export default function StudentDashboardPage() {
         )}
       </section>
 
+      {/* ── Experiment report ──────────────────────────────── */}
+      {assignment?.experiment_id && (
+        <section className="t-section" style={{ marginTop: 20 }} aria-labelledby="experiment-report">
+          <div className="t-section-head">
+            <h2 id="experiment-report" className="t-section-title">Experiment Report</h2>
+          </div>
+          <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+            <button className="t-btn" onClick={() => window.open(`/api/v1/teacher-reports/export/csv/student_experiment?experiment_id=${assignment?.experiment_id}`, '_blank')}>
+              Download CSV
+            </button>
+            <button className="t-btn t-btn--ghost" onClick={() => window.open(`/api/v1/teacher-reports/export/pdf/student_experiment?experiment_id=${assignment?.experiment_id}`, '_blank')}>
+              Download PDF
+            </button>
+          </div>
+          <div style={{ marginTop: 12 }}>
+            <strong>Experiment:</strong> {assignment?.experiment_title}
+            <br /><strong>Status:</strong> {assignment?.status}
+            <br /><strong>Progress:</strong> {assignment?.progress_percent}%
+          </div>
+        </section>
+      )}
+
+      {/* ── Progress ─────────────────────────────────────── */}
       {progress ? (
         <p className="t-help" style={{ marginTop: 18 }}>
           {isAccount

@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" role="img" aria-labelledby="t">
+  <title id="t">Student committing a prediction before testing, next to a chart comparing theory, simulation, measured and predicted values</title>
+  <defs>
+    <pattern id="dotsP" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.5" fill="#580d14" opacity="0.1"/>
+    </pattern>
+    <linearGradient id="deskP" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9b6442"/>
+      <stop offset="1" stop-color="#7a4a2b"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="600" height="450" fill="#f7f6f0"/>
+  <rect width="600" height="450" fill="url(#dotsP)"/>
+  <circle cx="140" cy="210" r="120" fill="#efe7d2"/>
+  <circle cx="450" cy="210" r="110" fill="#efe7d2" opacity="0.7"/>
+
+  <!-- lightbulb -->
+  <g transform="translate(176 102)">
+    <path d="M0 -26 a24 24 0 0 1 14 44 v10 h-28 v-10 a24 24 0 0 1 14 -44Z" fill="#c8ff2e" stroke="#161616" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M-8 40 h16 M-6 48 h12" stroke="#161616" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M-4 22 l6 -10 4 8 6 -10" fill="none" stroke="#161616" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <g stroke="#161616" stroke-width="2.5" stroke-linecap="round">
+      <line x1="-40" y1="-14" x2="-30" y2="-8"/>
+      <line x1="40" y1="-14" x2="30" y2="-8"/>
+      <line x1="0" y1="-42" x2="0" y2="-32"/>
+    </g>
+  </g>
+
+  <!-- student -->
+  <g>
+    <circle cx="120" cy="196" r="30" fill="#e8b48a" stroke="#161616" stroke-width="4"/>
+    <path d="M90 196 q-2 -38 30 -38 q32 0 30 38 q-11 -20 -30 -20 q-19 0 -30 20Z" fill="#161616"/>
+    <path d="M88 232 q32 -20 64 0 l10 62 h-84Z" fill="#f8330b" stroke="#161616" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M150 246 q18 8 12 26" fill="none" stroke="#161616" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="166" cy="276" r="7" fill="#e8b48a" stroke="#161616" stroke-width="3"/>
+  </g>
+
+  <!-- desk -->
+  <rect x="0" y="336" width="330" height="20" fill="url(#deskP)" stroke="#161616" stroke-width="4"/>
+  <rect x="24" y="356" width="20" height="66" fill="#7a4a2b" stroke="#161616" stroke-width="4"/>
+  <rect x="286" y="356" width="20" height="66" fill="#7a4a2b" stroke="#161616" stroke-width="4"/>
+
+  <!-- notebook with prediction -->
+  <g transform="rotate(-5 130 322)">
+    <rect x="66" y="286" width="130" height="50" rx="6" fill="#f7f6f0" stroke="#161616" stroke-width="3.5"/>
+    <line x1="86" y1="286" x2="86" y2="336" stroke="#161616" stroke-width="2.5"/>
+    <g stroke="#f8330b" stroke-width="3" stroke-linecap="round">
+      <line x1="96" y1="302" x2="180" y2="302"/>
+      <line x1="96" y1="314" x2="162" y2="314"/>
+    </g>
+    <line x1="96" y1="326" x2="140" y2="326" stroke="#161616" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
+    <!-- lock badge -->
+    <g transform="translate(186 292)">
+      <circle r="16" fill="#c8ff2e" stroke="#161616" stroke-width="3"/>
+      <rect x="-7" y="-2" width="14" height="11" rx="2.5" fill="#161616"/>
+      <path d="M-4 -2 v-4 a4 4 0 0 1 8 0 v4" fill="none" stroke="#161616" stroke-width="2.5"/>
+    </g>
+  </g>
+
+  <!-- pencil -->
+  <g transform="translate(196 322) rotate(38)">
+    <rect x="0" y="-5" width="42" height="10" rx="2" fill="#f8330b" stroke="#161616" stroke-width="2.5"/>
+    <path d="M42 -5 l12 5 -12 5Z" fill="#f7f6f0" stroke="#161616" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M50 0 l4 0" stroke="#161616" stroke-width="2.5"/>
+  </g>
+
+  <!-- arrow -->
+  <g>
+    <path d="M262 210 q28 -18 46 0" fill="none" stroke="#580d14" stroke-width="3.5" stroke-dasharray="2 8" stroke-linecap="round"/>
+    <path d="M300 202 l14 8 -14 8" fill="none" stroke="#580d14" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- comparison chart panel -->
+  <g transform="translate(330 86)">
+    <rect width="230" height="252" rx="18" fill="#f7f6f0" stroke="#161616" stroke-width="4"/>
+    <!-- header -->
+    <circle cx="28" cy="30" r="6" fill="#580d14"/>
+    <line x1="42" y1="30" x2="150" y2="30" stroke="#161616" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+    <!-- axes -->
+    <line x1="36" y1="196" x2="204" y2="196" stroke="#161616" stroke-width="3"/>
+    <line x1="36" y1="80" x2="36" y2="196" stroke="#161616" stroke-width="3"/>
+    <!-- bars -->
+    <rect x="56" y="108" width="28" height="88" rx="4" fill="#580d14"/>
+    <rect x="98" y="96" width="28" height="100" rx="4" fill="#c8ff2e" stroke="#161616" stroke-width="2"/>
+    <rect x="140" y="132" width="28" height="64" rx="4" fill="#f8330b"/>
+    <!-- prediction dashed line -->
+    <line x1="44" y1="104" x2="196" y2="104" stroke="#2a6fd6" stroke-width="3" stroke-dasharray="7 6"/>
+    <g transform="translate(196 104)">
+      <path d="M0 0 l12 -10 v20Z" fill="#2a6fd6"/>
+    </g>
+    <!-- labels as dots -->
+    <g fill="#161616" opacity="0.4">
+      <circle cx="70" cy="214" r="3"/>
+      <circle cx="112" cy="214" r="3"/>
+      <circle cx="154" cy="214" r="3"/>
+    </g>
+    <!-- check -->
+    <g transform="translate(186 30)">
+      <circle r="16" fill="#c8ff2e" stroke="#161616" stroke-width="3"/>
+      <path d="M-7 0 l5 5 9 -10" fill="none" stroke="#161616" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+  <!-- sparkles -->
+  <g fill="#c8ff2e" stroke="#161616" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M300 60c1.5 8 5 11 12 12-7 1.5-10.5 4.5-12 12-1.5-7.5-5-11-12-12 7-1 10.5-4 12-12Z"/>
+    <path d="M60 120c1 5 3 7 8 8-5 1-7 3-8 8-1-5-3-7-8-8 5-1 7-3 8-8Z"/>
+  </g>
+</svg>

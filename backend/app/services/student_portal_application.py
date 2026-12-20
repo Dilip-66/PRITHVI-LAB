@@ -218,7 +218,18 @@ def _attempt_summary(experiment, review):
     if status == "reviewed":
         return {"status": "completed", "progress_percent": 100}
     if status == "in_progress":
-        if experiment.experiment_type.is_measurement:
+        if experiment.experiment_type.is_calorimetry:
+            progress = 40
+            if experiment.calorimetry_configuration is not None:
+                progress = 50
+            if experiment.calorimetry_prediction is not None:
+                progress = 60
+            if experiment.calorimetry_observations:
+                progress = 75
+            if experiment.explanation:
+                progress = 90
+            return {"status": "in_progress", "progress_percent": progress}
+        if experiment.experiment_type.is_precision_measurement:
             progress = 40
             if experiment.measurement_prediction is not None:
                 progress = 55

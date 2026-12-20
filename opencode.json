@@ -1,0 +1,17 @@
+{
+  "mcp": {
+    "servers": {
+      "chrome-devtools": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "chrome-devtools-mcp@latest"
+        ],
+        "environment": {
+          "npm_config_cache": "/tmp/prithvi-npm-cache"
+        }
+      }
+    }
+  }
+}

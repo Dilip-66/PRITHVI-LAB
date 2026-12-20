@@ -1,32 +1,35 @@
-"""Bootstrap the first teacher actor.
+"""Bootstrap the first PRITHVI LAB owner.
 
-One-time administrative bootstrap. Only creates a teacher actor when no
-teacher actor already exists in the database. Requires a Supabase Auth
-user UUID supplied by the administrator. Runs atomically inside a
-database transaction.
+The command-line entry point is a one-time administrative bootstrap for the
+first owner. It requires a verified Supabase Auth user UUID and creates the
+first active school-admin membership. It never accepts passwords, service-role
+keys, access tokens, or actor types.
 
-This is an operator-run CLI command, not a public HTTP endpoint. Teacher
-actors are never self-provisioned through this path after the first one
-exists; subsequent teacher onboarding continues through the existing
-invitation system (POST /api/v1/teacher/invitations +
-POST /api/v1/teacher/auth/sync).
+This is an operator-run CLI command, not a public HTTP endpoint. Subsequent
+teacher onboarding continues through the existing invitation system
+(POST /api/v1/teacher/invitations + POST /api/v1/teacher/auth/sync).
 
 Usage (from backend/ with dependencies installed):
 
-    python scripts/bootstrap_first_teacher.py <user_id> [display_name]
+    python scripts/bootstrap_first_teacher.py <user_id> \
+        --school-name "Example School" --display-name "First Owner"
 
-Arguments:
-    user_id        Supabase Auth user UUID (required).
-    display_name   Optional display name (default: "First Teacher").
+The Supabase Auth user must already exist and have a confirmed email. Create
+that user through the Supabase Dashboard or the normal Supabase sign-up flow;
+this script does not create authentication users.
 """
 
+import argparse
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID, uuid4
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from datetime import datetime, timezone
+
+from psycopg.types.json import Jsonb
 
 from app.core.config import get_settings
 from app.core.database import Database
@@ -38,6 +41,212 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+@dataclass(frozen=True, slots=True)
+class BootstrapOwnerResult:
+    """Result of an owner bootstrap or an idempotent repeat."""
+
+    actor: Actor
+    school_id: UUID
+    already_configured: bool
+
+
+def _clean_required_name(value: str, field_name: str, maximum: int) -> str:
+    cleaned = " ".join((value or "").split()).strip()
+    if not cleaned:
+        raise ValueError(f"{field_name} is required.")
+    if len(cleaned) > maximum:
+        raise ValueError(
+            f"{field_name} must be at most {maximum} characters."
+        )
+    return cleaned
+
+
+def _verified_auth_user_exists(
+    unit_of_work: UnitOfWork,
+    user_id: UUID,
+) -> None:
+    """Require a confirmed, non-deleted, non-banned Supabase Auth user."""
+    row = unit_of_work.connection.execute(
+        """
+        SELECT email_confirmed_at, deleted_at, banned_until
+        FROM auth.users
+        WHERE id = %s
+        """,
+        (user_id,),
+    ).fetchone()
+
+    if row is None:
+        raise ValueError(
+            "The supplied UUID is not an existing Supabase Auth user."
+        )
+
+    email_confirmed_at, deleted_at, banned_until = row
+    if email_confirmed_at is None:
+        raise ValueError(
+            "The Supabase Auth user's email is not confirmed."
+        )
+    if deleted_at is not None:
+        raise ValueError("The Supabase Auth user is deleted.")
+    if banned_until is not None and banned_until > _now():
+        raise ValueError("The Supabase Auth user is currently banned.")
+
+
+def _active_owner(
+    unit_of_work: UnitOfWork,
+) -> tuple[UUID, UUID] | None:
+    """Return (actor_id, school_id) for an existing active owner."""
+    row = unit_of_work.connection.execute(
+        """
+        SELECT a.actor_id, sm.school_id
+        FROM public.school_memberships sm
+        JOIN public.actors a ON a.actor_id = sm.actor_id
+        WHERE sm.role = 'admin'
+          AND sm.status = 'active'
+        ORDER BY sm.created_at, sm.membership_id
+        LIMIT 1
+        FOR UPDATE OF sm, a
+        """
+    ).fetchone()
+    if row is None:
+        return None
+    return row[0], row[1]
+
+
+def bootstrap_first_owner(
+    unit_of_work: UnitOfWork,
+    user_id: UUID,
+    school_name: str,
+    display_name: str = "First Owner",
+    school_id: UUID | None = None,
+) -> BootstrapOwnerResult:
+    """Create or link the first verified owner inside one transaction.
+
+    A transaction-scoped advisory lock serializes concurrent invocations,
+    including the case where no owner row exists yet. Repeating the command
+    for the same active owner is a no-op; a different user is rejected.
+
+    Existing actors are never changed from student/guest to teacher. An
+    existing active teacher linked to the verified Supabase user may receive
+    the initial school-admin membership. If no actor is linked, a new teacher
+    actor is created.
+    """
+    if not isinstance(unit_of_work, UnitOfWork):
+        raise ValueError("unit_of_work must be a UnitOfWork instance.")
+    if not isinstance(user_id, UUID):
+        raise ValueError("user_id must be a UUID.")
+    if school_id is not None and not isinstance(school_id, UUID):
+        raise ValueError("school_id must be a UUID or None.")
+
+    clean_school_name = _clean_required_name(
+        school_name, "school_name", 160
+    )
+    clean_display_name = _clean_required_name(
+        display_name or "First Owner", "display_name", 80
+    )
+
+    # Row locks cannot lock an empty result set. This transaction-scoped
+    # advisory lock closes that concurrency gap for this local CLI.
+    unit_of_work.connection.execute(
+        "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+        ("prithvi_lab:first_owner_bootstrap:v1",),
+    )
+
+    _verified_auth_user_exists(unit_of_work, user_id)
+
+    owner = _active_owner(unit_of_work)
+    if owner is not None:
+        owner_actor_id, owner_school_id = owner
+        owner_actor = unit_of_work.actors.get_by_id(owner_actor_id)
+        if owner_actor is not None and owner_actor.user_id == user_id:
+            return BootstrapOwnerResult(
+                actor=owner_actor,
+                school_id=owner_school_id,
+                already_configured=True,
+            )
+        raise ValueError(
+            "An active owner already exists. Bootstrap cannot replace it."
+        )
+
+    actor = unit_of_work.actors.get_by_user_id(user_id)
+    if actor is not None:
+        if actor.actor_type is not ActorType.TEACHER:
+            raise ValueError(
+                "The verified Supabase user is already linked to a "
+                "non-teacher account; it will not be promoted."
+            )
+        if actor.status is not ActorStatus.ACTIVE:
+            raise ValueError(
+                "The linked teacher actor is not active; it will not be "
+                "promoted by bootstrap."
+            )
+    else:
+        actor = Actor(
+            actor_id=uuid4(),
+            actor_type=ActorType.TEACHER,
+            display_name=clean_display_name,
+            status=ActorStatus.ACTIVE,
+            user_id=user_id,
+        )
+        unit_of_work.actors.save(actor)
+
+    if school_id is None:
+        school_id = uuid4()
+        unit_of_work.connection.execute(
+            """
+            INSERT INTO public.schools (
+                school_id, name, address, is_active
+            )
+            VALUES (%s, %s, %s, TRUE)
+            """,
+            (school_id, clean_school_name, Jsonb({})),
+        )
+    else:
+        school = unit_of_work.connection.execute(
+            """
+            SELECT is_active
+            FROM public.schools
+            WHERE school_id = %s
+            FOR UPDATE
+            """,
+            (school_id,),
+        ).fetchone()
+        if school is None:
+            raise ValueError("The requested school does not exist.")
+        if not school[0]:
+            raise ValueError("The requested school is not active.")
+
+    unit_of_work.connection.execute(
+        """
+        INSERT INTO public.school_memberships (
+            school_id, actor_id, role, status
+        )
+        VALUES (%s, %s, 'admin', 'active')
+        ON CONFLICT (school_id, actor_id)
+        DO UPDATE SET
+            role = 'admin',
+            status = 'active',
+            updated_at = now()
+        """,
+        (school_id, actor.actor_id),
+    )
+
+    unit_of_work.investigation.record_audit_event(
+        actor_id=actor.actor_id,
+        session_id=None,
+        classroom_id=None,
+        action="bootstrap_first_owner",
+        details={
+            "user_id": str(user_id),
+            "school_id": str(school_id),
+        },
+        created_at=_now(),
+    )
+
+    return BootstrapOwnerResult(
+        actor=actor,
+        school_id=school_id,
+        already_configured=False,
+    )
 def bootstrap_first_teacher(
     unit_of_work: UnitOfWork,
     user_id: UUID,
@@ -123,26 +332,49 @@ def bootstrap_first_teacher(
 
 
 def main() -> None:
-    """CLI entry point for operator-run bootstrap."""
-    if len(sys.argv) < 2:
-        print(
-            "Usage: python scripts/bootstrap_first_teacher.py "
-            "<user_id> [display_name]"
+    """CLI entry point for the operator-run first-owner bootstrap."""
+    parser = argparse.ArgumentParser(
+        description=(
+            "Create or link the first verified teacher owner. "
+            "Never creates Supabase Auth users."
         )
-        print("  user_id:    Supabase Auth user UUID (required).")
-        print(
-            "  display_name: Optional display name "
-            "(default: 'First Teacher')."
-        )
-        raise SystemExit(1)
+    )
+    parser.add_argument(
+        "user_id",
+        help="UUID of an existing, email-confirmed Supabase Auth user.",
+    )
+    parser.add_argument(
+        "--school-name",
+        required=True,
+        help="Name for the initial school.",
+    )
+    parser.add_argument(
+        "--display-name",
+        default="First Owner",
+        help="Teacher display name (default: First Owner).",
+    )
+    parser.add_argument(
+        "--school-id",
+        help=(
+            "Existing active school UUID. Omit to create the initial school "
+            "atomically."
+        ),
+    )
+    args = parser.parse_args()
 
     try:
-        user_id = UUID(sys.argv[1])
+        user_id = UUID(args.user_id)
     except (ValueError, AttributeError):
-        print(f"Invalid user UUID: {sys.argv[1]}")
+        print(f"Invalid user UUID: {args.user_id}")
         raise SystemExit(1)
 
-    display_name = sys.argv[2] if len(sys.argv) > 2 else "First Teacher"
+    school_id = None
+    if args.school_id:
+        try:
+            school_id = UUID(args.school_id)
+        except (ValueError, AttributeError):
+            print(f"Invalid school UUID: {args.school_id}")
+            raise SystemExit(1)
 
     settings = get_settings()
     if not settings.DATABASE_URL.strip():
@@ -154,7 +386,13 @@ def main() -> None:
     try:
         with UnitOfWork(database) as uow:
             try:
-                actor = bootstrap_first_teacher(uow, user_id, display_name)
+                result = bootstrap_first_owner(
+                    uow,
+                    user_id,
+                    school_name=args.school_name,
+                    display_name=args.display_name,
+                    school_id=school_id,
+                )
             except ValueError as exc:
                 # The Unit of Work context manager rolls back on exception.
                 print(f"Bootstrap failed: {exc}")
@@ -167,7 +405,16 @@ def main() -> None:
     finally:
         database.close()
 
-    print(f"Bootstrap complete: teacher actor created ({actor.actor_id})")
+    if result.already_configured:
+        print(
+            "Bootstrap already complete for this owner "
+            f"(actor={result.actor.actor_id}, school={result.school_id})."
+        )
+    else:
+        print(
+            "Bootstrap complete: owner ready "
+            f"(actor={result.actor.actor_id}, school={result.school_id})."
+        )
 
 
 if __name__ == "__main__":

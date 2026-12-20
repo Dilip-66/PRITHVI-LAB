@@ -209,10 +209,29 @@ class ExperimentType(str, Enum):
     PENDULUM = "simple-pendulum"
     VERNIER_CALIPER = "vernier-caliper"
     MICROMETER = "micrometer"
+    SOLUTION_CALORIMETRY = "solution-calorimetry"
+    BISECTION_METHOD = "bisection-method"
 
     @property
     def is_measurement(self) -> bool:
+        """Whether evidence is stored in the measurement_evidence column."""
         return self is not ExperimentType.PENDULUM
+
+    @property
+    def is_precision_measurement(self) -> bool:
+        """Vernier caliper / micrometer length metrology."""
+        return self in (
+            ExperimentType.VERNIER_CALIPER,
+            ExperimentType.MICROMETER,
+        )
+
+    @property
+    def is_calorimetry(self) -> bool:
+        return self is ExperimentType.SOLUTION_CALORIMETRY
+
+    @property
+    def is_bisection(self) -> bool:
+        return self is ExperimentType.BISECTION_METHOD
 
 
 class MeasurementInstrument(str, Enum):
@@ -404,6 +423,362 @@ class MeasurementReading:
             _coerce_enum(self.status, TrialStatus, "status"),
         )
 
+
+
+@dataclass(frozen=True, slots=True)
+class CalorimetryConfiguration:
+    """Stated solution and calorimeter specification for neutralization.
+
+    Nothing is assumed: the solution mass, its specific heat capacity and
+    the calorimeter heat capacity are entered by the investigation owner.
+    Reactant concentrations and volumes determine the limiting reagent.
+    """
+
+    solution_mass_g: float
+    specific_heat_capacity_j_g_k: float
+    acid_concentration_mol_l: float
+    acid_volume_ml: float
+    base_concentration_mol_l: float
+    base_volume_ml: float
+    calorimeter_heat_capacity_j_k: float = 0.0
+
+    def __post_init__(self) -> None:
+        for field_name in (
+            "solution_mass_g",
+            "specific_heat_capacity_j_g_k",
+            "acid_concentration_mol_l",
+            "acid_volume_ml",
+            "base_concentration_mol_l",
+            "base_volume_ml",
+        ):
+            object.__setattr__(
+                self,
+                field_name,
+                _require_positive_finite_number(
+                    getattr(self, field_name), field_name
+                ),
+            )
+
+        calorimeter = _require_finite_number(
+            self.calorimeter_heat_capacity_j_k,
+            "calorimeter_heat_capacity_j_k",
+        )
+        if calorimeter < 0:
+            raise ValueError(
+                "calorimeter_heat_capacity_j_k cannot be negative."
+            )
+        object.__setattr__(
+            self, "calorimeter_heat_capacity_j_k", calorimeter
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class CalorimetryPrediction:
+    """A student's expected molar enthalpy, committed before mixing."""
+
+    submitted_at: datetime
+    predicted_molar_enthalpy_kj_mol: float
+    explanation: str | None = None
+    confidence: float | None = None
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "submitted_at",
+            _require_aware(self.submitted_at, "submitted_at"),
+        )
+        predicted = _require_finite_number(
+            self.predicted_molar_enthalpy_kj_mol,
+            "predicted_molar_enthalpy_kj_mol",
+        )
+        if predicted == 0:
+            raise ValueError(
+                "predicted_molar_enthalpy_kj_mol cannot be zero."
+            )
+        object.__setattr__(
+            self, "predicted_molar_enthalpy_kj_mol", predicted
+        )
+        object.__setattr__(
+            self,
+            "explanation",
+            _optional_text(self.explanation, "explanation"),
+        )
+        if self.confidence is not None:
+            confidence = _require_finite_number(
+                self.confidence, "confidence"
+            )
+            if not 0 <= confidence <= 1:
+                raise ValueError("confidence must be between 0 and 1.")
+            object.__setattr__(self, "confidence", confidence)
+
+
+@dataclass(frozen=True, slots=True)
+class CalorimetryObservation:
+    """One preserved temperature observation.
+
+    Only the raw initial and final temperatures are stored; every derived
+    quantity (temperature change, heats, molar enthalpy) is recomputed by
+    the scientific engine from these values and the locked configuration.
+    """
+
+    trial_number: int
+    initial_temperature_c: float
+    final_temperature_c: float
+    created_at: datetime
+    note: str | None = None
+    status: TrialStatus = TrialStatus.VALID
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "trial_number",
+            _require_positive_int(self.trial_number, "trial_number"),
+        )
+        for field_name in (
+            "initial_temperature_c",
+            "final_temperature_c",
+        ):
+            value = _require_finite_number(
+                getattr(self, field_name), field_name
+            )
+            if value <= -273.15:
+                raise ValueError(
+                    f"{field_name} must be above absolute zero (-273.15 °C)."
+                )
+            object.__setattr__(self, field_name, value)
+        object.__setattr__(
+            self,
+            "created_at",
+            _require_aware(self.created_at, "created_at"),
+        )
+        object.__setattr__(self, "note", _optional_text(self.note, "note"))
+        object.__setattr__(
+            self,
+            "status",
+            _coerce_enum(self.status, TrialStatus, "status"),
+        )
+
+
+def _require_calorimetry_observations(
+    value: object,
+) -> tuple[CalorimetryObservation, ...]:
+    observations = _require_collection(
+        value, "calorimetry_observations"
+    )
+    for observation in observations:
+        if not isinstance(observation, CalorimetryObservation):
+            raise ValueError(
+                "calorimetry_observations must contain "
+                "CalorimetryObservation instances."
+            )
+    trial_numbers = [
+        observation.trial_number for observation in observations
+    ]
+    if len(trial_numbers) != len(set(trial_numbers)):
+        raise ValueError(
+            "Calorimetry trial numbers must be unique within an experiment."
+        )
+    return observations
+
+
+@dataclass(frozen=True, slots=True)
+class BisectionConfiguration:
+    """Student-supplied function, bracket and numerical settings.
+
+    The expression is validated by the scientific engine's safe parser
+    when the investigation runs; the model only enforces size/type
+    bounds so no unbounded text reaches storage.
+    """
+
+    expression: str
+    lower_bound: float
+    upper_bound: float
+    tolerance: float
+    max_iterations: int = 50
+
+    def __post_init__(self) -> None:
+        expression = _require_non_empty_string(
+            self.expression, "expression"
+        )
+        if len(expression) > 200:
+            raise ValueError(
+                "expression is too long (maximum 200 characters)."
+            )
+        object.__setattr__(self, "expression", expression)
+
+        lower = _require_finite_number(self.lower_bound, "lower_bound")
+        upper = _require_finite_number(self.upper_bound, "upper_bound")
+        if lower >= upper:
+            raise ValueError("lower_bound must be smaller than upper_bound.")
+        object.__setattr__(self, "lower_bound", lower)
+        object.__setattr__(self, "upper_bound", upper)
+
+        object.__setattr__(
+            self,
+            "tolerance",
+            _require_positive_finite_number(self.tolerance, "tolerance"),
+        )
+
+        if isinstance(self.max_iterations, bool) or not isinstance(
+            self.max_iterations, int
+        ):
+            raise ValueError("max_iterations must be a whole number.")
+        if not 1 <= self.max_iterations <= 200:
+            raise ValueError(
+                "max_iterations must be between 1 and 200."
+            )
+
+
+@dataclass(frozen=True, slots=True)
+class BisectionPrediction:
+    """A student's expected root, committed before running the method."""
+
+    submitted_at: datetime
+    predicted_root: float
+    explanation: str | None = None
+    confidence: float | None = None
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "submitted_at",
+            _require_aware(self.submitted_at, "submitted_at"),
+        )
+        object.__setattr__(
+            self,
+            "predicted_root",
+            _require_finite_number(self.predicted_root, "predicted_root"),
+        )
+        object.__setattr__(
+            self,
+            "explanation",
+            _optional_text(self.explanation, "explanation"),
+        )
+        if self.confidence is not None:
+            confidence = _require_finite_number(
+                self.confidence, "confidence"
+            )
+            if not 0 <= confidence <= 1:
+                raise ValueError("confidence must be between 0 and 1.")
+            object.__setattr__(self, "confidence", confidence)
+
+
+@dataclass(frozen=True, slots=True)
+class BisectionIteration:
+    """One preserved halving step of the Bisection Method."""
+
+    iteration: int
+    left_endpoint: float
+    right_endpoint: float
+    midpoint: float
+    f_left: float
+    f_right: float
+    f_mid: float
+    interval_width: float
+    error_estimate: float
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "iteration",
+            _require_positive_int(self.iteration, "iteration"),
+        )
+        for field_name in (
+            "left_endpoint",
+            "right_endpoint",
+            "midpoint",
+            "f_left",
+            "f_right",
+            "f_mid",
+            "interval_width",
+            "error_estimate",
+        ):
+            object.__setattr__(
+                self,
+                field_name,
+                _require_finite_number(
+                    getattr(self, field_name), field_name
+                ),
+            )
+        if self.left_endpoint >= self.right_endpoint:
+            raise ValueError(
+                "left_endpoint must be smaller than right_endpoint."
+            )
+        if self.interval_width < 0 or self.error_estimate < 0:
+            raise ValueError("Widths cannot be negative.")
+
+
+_BISECTION_STATUSES = ("converged", "max_iterations_reached")
+_BISECTION_TERMINATIONS = (
+    "tolerance_reached",
+    "exact_root",
+    "max_iterations",
+    "endpoint_root",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class BisectionResult:
+    """Derived outcome of one run, preserved with the aggregate."""
+
+    root: float
+    residual: float
+    absolute_residual: float
+    converged: bool
+    convergence_status: str
+    termination_reason: str
+    iterations: tuple[BisectionIteration, ...]
+    final_lower: float
+    final_upper: float
+    final_interval_width: float
+    error_estimate: float
+
+    def __post_init__(self) -> None:
+        for field_name in (
+            "root",
+            "residual",
+            "absolute_residual",
+            "final_lower",
+            "final_upper",
+            "final_interval_width",
+            "error_estimate",
+        ):
+            object.__setattr__(
+                self,
+                field_name,
+                _require_finite_number(
+                    getattr(self, field_name), field_name
+                ),
+            )
+        if self.absolute_residual < 0 or self.final_interval_width < 0:
+            raise ValueError("Widths cannot be negative.")
+        object.__setattr__(
+            self,
+            "converged",
+            _require_bool(self.converged, "converged"),
+        )
+        if self.convergence_status not in _BISECTION_STATUSES:
+            raise ValueError(
+                "convergence_status must be one of: "
+                + ", ".join(_BISECTION_STATUSES)
+                + "."
+            )
+        if self.termination_reason not in _BISECTION_TERMINATIONS:
+            raise ValueError(
+                "termination_reason must be one of: "
+                + ", ".join(_BISECTION_TERMINATIONS)
+                + "."
+            )
+        iterations = _require_collection(self.iterations, "iterations")
+        for item in iterations:
+            if not isinstance(item, BisectionIteration):
+                raise ValueError(
+                    "iterations must contain BisectionIteration instances."
+                )
+        numbers = [item.iteration for item in iterations]
+        if len(numbers) != len(set(numbers)):
+            raise ValueError("Iteration numbers must be unique.")
+        object.__setattr__(self, "iterations", iterations)
 
 
 @dataclass(frozen=True, slots=True)
@@ -684,33 +1059,130 @@ def _validate_experiment_evidence(
     measurement_configuration,
     measurement_prediction,
     measurement_readings,
+    calorimetry_configuration=None,
+    calorimetry_prediction=None,
+    calorimetry_observations=(),
+    bisection_configuration=None,
+    bisection_prediction=None,
+    bisection_result=None,
 ) -> None:
     """Enforce one coherent evidence shape per experiment type.
 
-    Pendulum experiments keep their original contract exactly; measurement
-    experiments must never carry pendulum configuration or trials, and
-    pendulum experiments must never carry measurement evidence.
+    Pendulum experiments keep their original contract exactly; every other
+    experiment type must never carry pendulum configuration or trials, and
+    the measurement, calorimetry and bisection evidence shapes are
+    mutually exclusive.
     """
+    has_measurement = (
+        measurement_configuration is not None
+        or measurement_prediction is not None
+        or bool(measurement_readings)
+    )
+    has_calorimetry = (
+        calorimetry_configuration is not None
+        or calorimetry_prediction is not None
+        or bool(calorimetry_observations)
+    )
+    has_bisection = (
+        bisection_configuration is not None
+        or bisection_prediction is not None
+        or bisection_result is not None
+    )
+
     if experiment_type is ExperimentType.PENDULUM:
         if not isinstance(configuration, PendulumConfiguration):
             raise ValueError(
                 "configuration must be a PendulumConfiguration for "
                 "pendulum experiments."
             )
-        if (
-            measurement_configuration is not None
-            or measurement_prediction is not None
-            or measurement_readings
-        ):
+        if has_measurement:
             raise ValueError(
                 "Pendulum experiments cannot carry measurement evidence."
+            )
+        if has_calorimetry:
+            raise ValueError(
+                "Pendulum experiments cannot carry calorimetry evidence."
+            )
+        if has_bisection:
+            raise ValueError(
+                "Pendulum experiments cannot carry bisection evidence."
             )
         return
 
     if configuration is not None:
         raise ValueError(
-            "Measurement experiments do not use a pendulum configuration."
+            "This experiment type does not use a pendulum configuration."
         )
+
+    if experiment_type is ExperimentType.SOLUTION_CALORIMETRY:
+        if has_measurement:
+            raise ValueError(
+                "Calorimetry experiments cannot carry precision "
+                "measurement evidence."
+            )
+        if has_bisection:
+            raise ValueError(
+                "Calorimetry experiments cannot carry bisection evidence."
+            )
+        if (
+            calorimetry_configuration is not None
+            and not isinstance(
+                calorimetry_configuration, CalorimetryConfiguration
+            )
+        ):
+            raise ValueError(
+                "calorimetry_configuration must be a "
+                "CalorimetryConfiguration or None."
+            )
+        if (
+            calorimetry_prediction is not None
+            and not isinstance(
+                calorimetry_prediction, CalorimetryPrediction
+            )
+        ):
+            raise ValueError(
+                "calorimetry_prediction must be a CalorimetryPrediction "
+                "or None."
+            )
+        _require_calorimetry_observations(calorimetry_observations)
+        return
+
+    if experiment_type is ExperimentType.BISECTION_METHOD:
+        if has_measurement:
+            raise ValueError(
+                "Bisection experiments cannot carry precision "
+                "measurement evidence."
+            )
+        if has_calorimetry:
+            raise ValueError(
+                "Bisection experiments cannot carry calorimetry evidence."
+            )
+        if (
+            bisection_configuration is not None
+            and not isinstance(
+                bisection_configuration, BisectionConfiguration
+            )
+        ):
+            raise ValueError(
+                "bisection_configuration must be a "
+                "BisectionConfiguration or None."
+            )
+        if (
+            bisection_prediction is not None
+            and not isinstance(bisection_prediction, BisectionPrediction)
+        ):
+            raise ValueError(
+                "bisection_prediction must be a BisectionPrediction or None."
+            )
+        if (
+            bisection_result is not None
+            and not isinstance(bisection_result, BisectionResult)
+        ):
+            raise ValueError(
+                "bisection_result must be a BisectionResult or None."
+            )
+        return
+
     if not isinstance(measurement_configuration, MeasurementConfiguration):
         raise ValueError(
             "measurement_configuration is required for measurement "
@@ -722,6 +1194,16 @@ def _validate_experiment_evidence(
     ):
         raise ValueError(
             "measurement_prediction must be a MeasurementPrediction or None."
+        )
+    if has_calorimetry:
+        raise ValueError(
+            "Precision measurement experiments cannot carry calorimetry "
+            "evidence."
+        )
+    if has_bisection:
+        raise ValueError(
+            "Precision measurement experiments cannot carry bisection "
+            "evidence."
         )
 
 
@@ -741,6 +1223,12 @@ class ExperimentEvidenceSnapshot:
     measurement_configuration: MeasurementConfiguration | None = None
     measurement_prediction: MeasurementPrediction | None = None
     measurement_readings: tuple[MeasurementReading, ...] = ()
+    calorimetry_configuration: CalorimetryConfiguration | None = None
+    calorimetry_prediction: CalorimetryPrediction | None = None
+    calorimetry_observations: tuple[CalorimetryObservation, ...] = ()
+    bisection_configuration: BisectionConfiguration | None = None
+    bisection_prediction: BisectionPrediction | None = None
+    bisection_result: BisectionResult | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -758,12 +1246,25 @@ class ExperimentEvidenceSnapshot:
             "measurement_readings",
             _require_measurement_readings(self.measurement_readings),
         )
+        object.__setattr__(
+            self,
+            "calorimetry_observations",
+            _require_calorimetry_observations(
+                self.calorimetry_observations
+            ),
+        )
         _validate_experiment_evidence(
             self.experiment_type,
             self.configuration,
             self.measurement_configuration,
             self.measurement_prediction,
             self.measurement_readings,
+            self.calorimetry_configuration,
+            self.calorimetry_prediction,
+            self.calorimetry_observations,
+            self.bisection_configuration,
+            self.bisection_prediction,
+            self.bisection_result,
         )
 
         if self.prediction is not None and not isinstance(
@@ -818,6 +1319,12 @@ class Experiment:
     measurement_configuration: MeasurementConfiguration | None = None
     measurement_prediction: MeasurementPrediction | None = None
     measurement_readings: tuple[MeasurementReading, ...] = ()
+    calorimetry_configuration: CalorimetryConfiguration | None = None
+    calorimetry_prediction: CalorimetryPrediction | None = None
+    calorimetry_observations: tuple[CalorimetryObservation, ...] = ()
+    bisection_configuration: BisectionConfiguration | None = None
+    bisection_prediction: BisectionPrediction | None = None
+    bisection_result: BisectionResult | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -845,12 +1352,25 @@ class Experiment:
             "measurement_readings",
             _require_measurement_readings(self.measurement_readings),
         )
+        object.__setattr__(
+            self,
+            "calorimetry_observations",
+            _require_calorimetry_observations(
+                self.calorimetry_observations
+            ),
+        )
         _validate_experiment_evidence(
             self.experiment_type,
             self.configuration,
             self.measurement_configuration,
             self.measurement_prediction,
             self.measurement_readings,
+            self.calorimetry_configuration,
+            self.calorimetry_prediction,
+            self.calorimetry_observations,
+            self.bisection_configuration,
+            self.bisection_prediction,
+            self.bisection_result,
         )
 
         object.__setattr__(

@@ -17,6 +17,7 @@ import { API_URL, getToken } from "@/lib/api";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+const teacherSupabaseStorageKey = "prithvix-teacher-session";
 
 let client: SupabaseClient | null = null;
 
@@ -27,7 +28,7 @@ export function getSupabase(): SupabaseClient | null {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
-        storageKey: "prithvix-teacher-session",
+        storageKey: teacherSupabaseStorageKey,
       },
     });
   }
@@ -35,6 +36,26 @@ export function getSupabase(): SupabaseClient | null {
 }
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+
+/**
+ * Recover the persisted Supabase access token when a new tab has no
+ * sessionStorage API token yet. The backend still validates this token before
+ * granting any application access.
+ */
+export function getPersistedTeacherAccessToken(): string | null {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const raw = window.localStorage.getItem(teacherSupabaseStorageKey);
+    if (!raw) return null;
+    const session = JSON.parse(raw) as { access_token?: unknown };
+    return typeof session.access_token === "string" && session.access_token
+      ? session.access_token
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 export interface SignInResult {
   accessToken: string;

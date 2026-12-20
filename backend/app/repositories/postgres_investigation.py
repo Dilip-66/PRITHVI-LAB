@@ -1206,3 +1206,37 @@ class PostgresInvestigationRepository:
             "used_at": row[5],
             "created_at": row[6],
         }
+
+    def list_teacher_invitations(
+        self,
+        invited_by_actor_id: UUID,
+    ) -> list[dict]:
+        """List invitations created by one teacher without exposing tokens."""
+        _require_uuid(invited_by_actor_id, "invited_by_actor_id")
+
+        cursor = self._connection.execute(
+            """
+            SELECT
+                invitation_id,
+                email,
+                expires_at,
+                used_at,
+                created_at,
+                (used_at IS NULL AND expires_at > now()) AS is_active
+            FROM public.teacher_invitations
+            WHERE invited_by_actor_id = %s
+            ORDER BY created_at DESC
+            """,
+            (invited_by_actor_id,),
+        )
+        return [
+            {
+                "invitation_id": row[0],
+                "email": row[1],
+                "expires_at": row[2],
+                "used_at": row[3],
+                "created_at": row[4],
+                "is_active": row[5],
+            }
+            for row in cursor.fetchall()
+        ]

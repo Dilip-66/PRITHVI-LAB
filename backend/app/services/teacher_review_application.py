@@ -154,6 +154,8 @@ class TeacherReviewApplicationService:
             "explanation": experiment.explanation,
             "experiment_type": experiment.experiment_type.value,
             "measurement": _measurement_view(experiment),
+            "calorimetry": _calorimetry_view(experiment),
+            "bisection": _bisection_view(experiment),
             "prediction": _prediction_view(experiment),
             "theory": _theory_view(experiment),
             "simulation": _simulation_view(experiment),
@@ -342,9 +344,17 @@ class TeacherReviewApplicationService:
                         else (
                             experiment.measurement_prediction.predicted_value_mm
                             if experiment
+                            and experiment.experiment_type.is_precision_measurement
                             and experiment.measurement_prediction
                             else None
                         )
+                    ),
+                    "predicted_molar_enthalpy_kj_mol": (
+                        experiment.calorimetry_prediction
+                        .predicted_molar_enthalpy_kj_mol
+                        if experiment
+                        and experiment.calorimetry_prediction
+                        else None
                     ),
                     "theoretical_period_s": (
                         experiment.theory.theoretical_period_s
@@ -354,14 +364,24 @@ class TeacherReviewApplicationService:
                     "average_period_s": (
                         _measurement_mean(experiment)
                         if experiment
-                        and experiment.experiment_type.is_measurement
+                        and experiment.experiment_type.is_precision_measurement
                         else _average_period(experiment)
+                    ),
+                    "mean_molar_enthalpy_kj_mol": (
+                        (_calorimetry_results(experiment) or {}).get(
+                            "mean_molar_enthalpy_kj_mol"
+                        )
                     ),
                     "trial_count": (
                         len(experiment.measurement_readings)
                         if experiment
-                        and experiment.experiment_type.is_measurement
-                        else (len(experiment.trials) if experiment else 0)
+                        and experiment.experiment_type.is_precision_measurement
+                        else (
+                            len(experiment.calorimetry_observations)
+                            if experiment
+                            and experiment.experiment_type.is_calorimetry
+                            else (len(experiment.trials) if experiment else 0)
+                        )
                     ),
                     "percentage_error_percent": _percentage_error(experiment),
                     "prediction_percentage_error_percent": (
@@ -511,7 +531,35 @@ class TeacherReviewApplicationService:
         )
 
     def _results_view(self, experiment) -> dict | None:
-        if experiment.experiment_type.is_measurement:
+        if experiment.experiment_type.is_calorimetry:
+            from app.services.calorimetry_experiment import (
+                derive_calorimetry_results,
+            )
+
+            return derive_calorimetry_results(experiment)
+        if experiment.experiment_type.is_bisection:
+            result = experiment.bisection_result
+            prediction = experiment.bisection_prediction
+            if result is None:
+                return None
+            prediction_error = (
+                abs(prediction.predicted_root - result.root)
+                if prediction is not None
+                else None
+            )
+            return {
+                "root": result.root,
+                "residual": result.residual,
+                "absolute_residual": result.absolute_residual,
+                "converged": result.converged,
+                "convergence_status": result.convergence_status,
+                "termination_reason": result.termination_reason,
+                "iterations_used": len(result.iterations),
+                "error_estimate": result.error_estimate,
+                "final_interval_width": result.final_interval_width,
+                "prediction_absolute_error": prediction_error,
+            }
+        if experiment.experiment_type.is_precision_measurement:
             return _measurement_results(experiment)
         stats = _evidence_stats(experiment)
         if stats is None:
@@ -532,7 +580,7 @@ class TeacherReviewApplicationService:
 
 def _measurement_view(experiment) -> dict | None:
     """Preserved raw readings plus derived values for teacher review."""
-    if not experiment.experiment_type.is_measurement:
+    if not experiment.experiment_type.is_precision_measurement:
         return None
 
     configuration = experiment.measurement_configuration
@@ -580,6 +628,161 @@ def _measurement_view(experiment) -> dict | None:
                 key=lambda reading: reading.trial_number,
             )
         ],
+    }
+
+
+def _calorimetry_view(experiment) -> dict | None:
+    """Preserved temperatures plus derived heats for teacher review."""
+    if not experiment.experiment_type.is_calorimetry:
+        return None
+
+    from app.scientific_engine.calorimetry import (
+        limiting_reagent,
+        moles_from_concentration,
+    )
+
+    configuration = experiment.calorimetry_configuration
+    prediction = experiment.calorimetry_prediction
+    configuration_view = None
+    if configuration is not None:
+        acid_mol = moles_from_concentration(
+            configuration.acid_concentration_mol_l,
+            configuration.acid_volume_ml,
+        )
+        base_mol = moles_from_concentration(
+            configuration.base_concentration_mol_l,
+            configuration.base_volume_ml,
+        )
+        reagent = limiting_reagent(acid_mol, base_mol)
+        configuration_view = {
+            "solution_mass_g": configuration.solution_mass_g,
+            "specific_heat_capacity_j_g_k": (
+                configuration.specific_heat_capacity_j_g_k
+            ),
+            "calorimeter_heat_capacity_j_k": (
+                configuration.calorimeter_heat_capacity_j_k
+            ),
+            "acid_concentration_mol_l": (
+                configuration.acid_concentration_mol_l
+            ),
+            "acid_volume_ml": configuration.acid_volume_ml,
+            "base_concentration_mol_l": (
+                configuration.base_concentration_mol_l
+            ),
+            "base_volume_ml": configuration.base_volume_ml,
+            "acid_mol": float(reagent["acid_mol"]),
+            "base_mol": float(reagent["base_mol"]),
+            "limiting_reagent": reagent["limiting_reagent"],
+            "moles_neutralized_mol": float(
+                reagent["moles_neutralized_mol"]
+            ),
+        }
+
+    return {
+        "configuration": configuration_view,
+        "prediction": (
+            {
+                "submitted_at": prediction.submitted_at.isoformat(),
+                "predicted_molar_enthalpy_kj_mol": (
+                    prediction.predicted_molar_enthalpy_kj_mol
+                ),
+                "explanation": prediction.explanation,
+                "confidence": prediction.confidence,
+            }
+            if prediction is not None
+            else None
+        ),
+        "observations": [
+            {
+                "trial_number": observation.trial_number,
+                "initial_temperature_c": observation.initial_temperature_c,
+                "final_temperature_c": observation.final_temperature_c,
+                "delta_t_c": (
+                    observation.final_temperature_c
+                    - observation.initial_temperature_c
+                ),
+                "status": observation.status.value,
+                "note": observation.note,
+                "created_at": observation.created_at.isoformat(),
+            }
+            for observation in sorted(
+                experiment.calorimetry_observations,
+                key=lambda item: item.trial_number,
+            )
+        ],
+        "results": _calorimetry_results(experiment),
+    }
+
+
+def _calorimetry_results(experiment) -> dict | None:
+    from app.services.calorimetry_experiment import (
+        derive_calorimetry_results,
+    )
+
+    return derive_calorimetry_results(experiment)
+
+
+def _bisection_view(experiment) -> dict | None:
+    """Preserved bracket, prediction and run trace for teacher review."""
+    if not experiment.experiment_type.is_bisection:
+        return None
+
+    configuration = experiment.bisection_configuration
+    prediction = experiment.bisection_prediction
+    result = experiment.bisection_result
+
+    return {
+        "configuration": (
+            {
+                "expression": configuration.expression,
+                "lower_bound": configuration.lower_bound,
+                "upper_bound": configuration.upper_bound,
+                "tolerance": configuration.tolerance,
+                "max_iterations": configuration.max_iterations,
+            }
+            if configuration is not None
+            else None
+        ),
+        "prediction": (
+            {
+                "submitted_at": prediction.submitted_at.isoformat(),
+                "predicted_root": prediction.predicted_root,
+                "explanation": prediction.explanation,
+                "confidence": prediction.confidence,
+            }
+            if prediction is not None
+            else None
+        ),
+        "result": (
+            {
+                "root": result.root,
+                "residual": result.residual,
+                "absolute_residual": result.absolute_residual,
+                "converged": result.converged,
+                "convergence_status": result.convergence_status,
+                "termination_reason": result.termination_reason,
+                "iterations": [
+                    {
+                        "iteration": row.iteration,
+                        "left_endpoint": row.left_endpoint,
+                        "right_endpoint": row.right_endpoint,
+                        "midpoint": row.midpoint,
+                        "f_left": row.f_left,
+                        "f_right": row.f_right,
+                        "f_mid": row.f_mid,
+                        "interval_width": row.interval_width,
+                        "error_estimate": row.error_estimate,
+                    }
+                    for row in result.iterations
+                ],
+                "final_lower": result.final_lower,
+                "final_upper": result.final_upper,
+                "final_interval_width": result.final_interval_width,
+                "error_estimate": result.error_estimate,
+            }
+            if result is not None
+            else None
+        ),
     }
 
 

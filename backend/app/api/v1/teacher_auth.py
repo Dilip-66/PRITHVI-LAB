@@ -55,6 +55,15 @@ class TeacherInvitationResponse(BaseModel):
     expires_at: str
 
 
+class TeacherInvitationListItem(BaseModel):
+    invitation_id: str
+    email: str
+    expires_at: str
+    used_at: str | None
+    created_at: str
+    is_active: bool
+
+
 def _clean_name(raw: str | None) -> str | None:
     if raw is None:
         return None
@@ -68,7 +77,7 @@ def _clean_name(raw: str | None) -> str | None:
 
 async def _resolve_supabase_user_profile(
     credentials: HTTPAuthorizationCredentials,
-) -> tuple[str, str | None]:
+) -> tuple[UUID, str | None]:
     """Verify a Supabase access token and return (user_id, email).
 
     Raises HTTPException 401 on invalid token or 503 if the provider is
@@ -105,9 +114,9 @@ async def _resolve_supabase_user_profile(
 
     try:
         data = response.json()
-        user_id = str(data["id"])
+        user_id = UUID(str(data["id"]))
         email = data.get("email")
-    except (ValueError, TypeError, KeyError):
+    except (ValueError, TypeError, KeyError, AttributeError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid authentication provider response.",
@@ -138,11 +147,24 @@ async def sync_teacher_account(
         )
 
     # Dev-only path: a pre-seeded teacher actor resolves directly.
-    actor = await _resolve_dev_actor(credentials, unit_of_work)
+    # _resolve_dev_actor is intentionally synchronous: it only checks the
+    # configured development token and reads the seeded actor repository.
+    # A non-match returns None so real Supabase JWT validation can continue.
+    actor = _resolve_dev_actor(credentials, unit_of_work)
     user_id = None
     email = None
     if actor is None:
         user_id, email = await _resolve_supabase_user_profile(credentials)
+        # Keep the repository contract enforced at this authentication
+        # boundary even if a provider adapter returns a string.
+        try:
+            user_id = user_id if isinstance(user_id, UUID) else UUID(str(user_id))
+        except (ValueError, TypeError, AttributeError):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid authentication provider user ID.",
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from None
         actor = unit_of_work.actors.get_by_user_id(user_id)
 
     if actor is not None:
@@ -206,10 +228,6 @@ async def sync_teacher_account(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Cannot provision a teacher account without a verified email.",
         )
-
-    # Normalize user_id to a UUID (Supabase returns a UUID; tests may pass a string).
-    if isinstance(user_id, str):
-        user_id = UUID(user_id)
 
     actor = Actor(
         actor_id=uuid4(),
@@ -282,3 +300,30 @@ async def create_teacher_invitation(
         token=token,
         expires_at=expires_at.isoformat(),
     )
+
+
+@router.get(
+    "/invitations",
+    response_model=list[TeacherInvitationListItem],
+)
+async def list_teacher_invitations(
+    teacher: Actor = Depends(get_current_teacher),
+    unit_of_work: UnitOfWork = Depends(get_unit_of_work),
+) -> list[TeacherInvitationListItem]:
+    """List this teacher's invitations without exposing invitation tokens."""
+    rows = unit_of_work.investigation.list_teacher_invitations(
+        teacher.actor_id
+    )
+    return [
+        TeacherInvitationListItem(
+            invitation_id=str(row["invitation_id"]),
+            email=row["email"],
+            expires_at=row["expires_at"].isoformat(),
+            used_at=(
+                row["used_at"].isoformat() if row["used_at"] is not None else None
+            ),
+            created_at=row["created_at"].isoformat(),
+            is_active=bool(row["is_active"]),
+        )
+        for row in rows
+    ]

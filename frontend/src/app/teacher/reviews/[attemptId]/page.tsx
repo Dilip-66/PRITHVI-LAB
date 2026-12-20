@@ -187,6 +187,108 @@ export default function ReviewDetailPage({ params }: { params: Promise<{ attempt
             </section>
           ) : null}
 
+          {/* Solution calorimetry evidence */}
+          {detail.calorimetry ? (
+            <section className="t-card" aria-labelledby="calorimetry-heading">
+              <h2 id="calorimetry-heading" className="t-card-title" style={{ fontSize: 17 }}>Solution calorimetry evidence</h2>
+              {detail.calorimetry.configuration ? (
+                <div className="t-chip-row">
+                  <span className="t-chip">Solution {detail.calorimetry.configuration.solution_mass_g} g</span>
+                  <span className="t-chip">c = {detail.calorimetry.configuration.specific_heat_capacity_j_g_k} J g⁻¹ K⁻¹</span>
+                  <span className="t-chip">C_cal = {detail.calorimetry.configuration.calorimeter_heat_capacity_j_k} J/K</span>
+                  <span className="t-chip">n = {detail.calorimetry.configuration.moles_neutralized_mol.toFixed(4)} mol</span>
+                  <span className="t-chip">limiting: {detail.calorimetry.configuration.limiting_reagent}</span>
+                </div>
+              ) : (
+                <p className="t-help" style={{ margin: "8px 0 0" }}>No solution/calorimeter specification recorded.</p>
+              )}
+              {detail.calorimetry.prediction ? (
+                <p style={{ margin: "8px 0 0", fontSize: 14 }}>
+                  Predicted <strong>{detail.calorimetry.prediction.predicted_molar_enthalpy_kj_mol.toFixed(2)} kJ/mol</strong>
+                  {detail.calorimetry.prediction.explanation ? ` — “${detail.calorimetry.prediction.explanation}”` : ""}
+                </p>
+              ) : null}
+              {detail.calorimetry.observations.length === 0 ? (
+                <p className="t-help" style={{ margin: "8px 0 0" }}>No temperature observations recorded.</p>
+              ) : (
+                <div className="t-table-wrap" style={{ marginTop: 8 }}>
+                  <table className="t-table">
+                    <thead><tr><th>#</th><th>T initial (°C)</th><th>T final (°C)</th><th>ΔT (K)</th><th>Status</th></tr></thead>
+                    <tbody>
+                      {detail.calorimetry.observations.map((observation) => (
+                        <tr key={observation.trial_number}>
+                          <td>{observation.trial_number}</td>
+                          <td>{observation.initial_temperature_c.toFixed(3)}</td>
+                          <td>{observation.final_temperature_c.toFixed(3)}</td>
+                          <td>{observation.delta_t_c.toFixed(3)}</td>
+                          <td>{observation.status}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {detail.calorimetry.results ? (
+                <div className="t-chip-row" style={{ marginTop: 4 }}>
+                  <span className="t-chip">Mean ΔH {detail.calorimetry.results.mean_molar_enthalpy_kj_mol.toFixed(2)} kJ/mol</span>
+                  {detail.calorimetry.results.standard_deviation_kj_mol != null ? <span className="t-chip">σ {detail.calorimetry.results.standard_deviation_kj_mol.toFixed(3)} kJ/mol</span> : null}
+                  {detail.calorimetry.results.prediction_absolute_error_kj_mol != null ? <span className="t-chip">vs prediction {detail.calorimetry.results.prediction_absolute_error_kj_mol.toFixed(2)} kJ/mol</span> : null}
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {/* Bisection method evidence */}
+          {detail.bisection ? (
+            <section className="t-card" aria-labelledby="bisection-heading">
+              <h2 id="bisection-heading" className="t-card-title" style={{ fontSize: 17 }}>Bisection method evidence</h2>
+              {detail.bisection.configuration ? (
+                <div className="t-chip-row">
+                  <span className="t-chip">f(x) = {detail.bisection.configuration.expression}</span>
+                  <span className="t-chip">[{detail.bisection.configuration.lower_bound}, {detail.bisection.configuration.upper_bound}]</span>
+                  <span className="t-chip">tol = {detail.bisection.configuration.tolerance}</span>
+                  <span className="t-chip">max iter = {detail.bisection.configuration.max_iterations}</span>
+                </div>
+              ) : <p className="t-help" style={{ margin: "8px 0 0" }}>No bisection configuration recorded.</p>}
+              {detail.bisection.prediction ? (
+                <p style={{ margin: "8px 0 0", fontSize: 14 }}>
+                  Predicted root <strong>{detail.bisection.prediction.predicted_root}</strong>
+                  {detail.bisection.prediction.explanation ? ` — “${detail.bisection.prediction.explanation}”` : ""}
+                </p>
+              ) : null}
+              {detail.bisection.result ? (
+                <>
+                  <div className="t-chip-row" style={{ marginTop: 8 }}>
+                    <span className="t-chip">Root {detail.bisection.result.root}</span>
+                    <span className="t-chip">Residual {detail.bisection.result.residual}</span>
+                    <span className="t-chip">Error bound {detail.bisection.result.error_estimate}</span>
+                    <span className="t-chip">{detail.bisection.result.convergence_status}</span>
+                  </div>
+                  <div className="t-table-wrap" style={{ marginTop: 8 }}>
+                    <table className="t-table">
+                      <thead><tr><th>n</th><th>a</th><th>b</th><th>midpoint</th><th>f(a)</th><th>f(b)</th><th>f(c)</th><th>width</th><th>error</th></tr></thead>
+                      <tbody>
+                        {detail.bisection.result.iterations.map((row) => (
+                          <tr key={row.iteration}>
+                            <td>{row.iteration}</td>
+                            <td>{row.left_endpoint}</td>
+                            <td>{row.right_endpoint}</td>
+                            <td>{row.midpoint}</td>
+                            <td>{row.f_left}</td>
+                            <td>{row.f_right}</td>
+                            <td>{row.f_mid}</td>
+                            <td>{row.interval_width}</td>
+                            <td>{row.error_estimate}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              ) : <p className="t-help" style={{ margin: "8px 0 0" }}>No bisection run recorded.</p>}
+            </section>
+          ) : null}
+
           {/* Prediction */}
           <section className="t-card" aria-labelledby="prediction-heading">
             <h2 id="prediction-heading" className="t-card-title" style={{ fontSize: 17 }}>Prediction (committed)</h2>
