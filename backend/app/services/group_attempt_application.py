@@ -9,9 +9,10 @@ from app.core.domain_errors import (
     NotFoundError,
     PermissionDeniedError,
 )
-from app.models.experiment import ExperimentStatus
+from app.models.experiment import ExperimentStatus, ExperimentType
 from app.models.identity import Actor
 from app.models.investigation import InvestigationStatus
+from app.services.measurement_experiment import MeasurementExperimentService
 from app.services.pendulum_experiment import PendulumExperimentService
 
 
@@ -25,6 +26,7 @@ class GroupAttemptApplicationService:
     def __init__(self, unit_of_work) -> None:
         self._unit_of_work = unit_of_work
         self._pendulum = PendulumExperimentService(unit_of_work)
+        self._measurement = MeasurementExperimentService(unit_of_work)
 
     # -------------------------------------------------------- #
     # Authorization helpers
@@ -105,6 +107,14 @@ class GroupAttemptApplicationService:
         length_m: float,
         gravity_m_s2: float,
         release_angle_deg: float,
+        instrument: str | None = None,
+        unit: str = "mm",
+        zero_error_mm: float = 0.0,
+        main_scale_division_mm: float = 1.0,
+        vernier_divisions: int = 50,
+        pitch_mm: float = 0.5,
+        thimble_divisions: int = 50,
+        max_range_mm: float | None = None,
     ) -> dict:
         """Create the group's pendulum attempt, or return the existing one.
 
@@ -182,13 +192,22 @@ class GroupAttemptApplicationService:
                 raise ConflictError("The group workspace is not available.")
             create_actor = runner
 
-        experiment = self._pendulum.create_experiment(
+        experiment = self._create_for_session(
             create_actor,
             group_id,
+            session,
             title=title,
             length_m=length_m,
             gravity_m_s2=gravity_m_s2,
             release_angle_deg=release_angle_deg,
+            instrument=instrument,
+            unit=unit,
+            zero_error_mm=zero_error_mm,
+            main_scale_division_mm=main_scale_division_mm,
+            vernier_divisions=vernier_divisions,
+            pitch_mm=pitch_mm,
+            thimble_divisions=thimble_divisions,
+            max_range_mm=max_range_mm,
         )
         self._unit_of_work.investigation.record_audit_event(
             actor_id=actor.actor_id,
@@ -207,6 +226,59 @@ class GroupAttemptApplicationService:
             "group_id": group_id,
             "created": True,
         }
+
+    def _create_for_session(
+        self,
+        actor: Actor,
+        group_id: UUID,
+        session,
+        *,
+        title: str,
+        length_m: float,
+        gravity_m_s2: float,
+        release_angle_deg: float,
+        instrument: str | None,
+        unit: str,
+        zero_error_mm: float,
+        main_scale_division_mm: float,
+        vernier_divisions: int,
+        pitch_mm: float,
+        thimble_divisions: int,
+        max_range_mm: float | None,
+    ):
+        """Create the experiment matching the investigation's experiment key."""
+        if session.experiment_key in (
+            ExperimentType.VERNIER_CALIPER.value,
+            ExperimentType.MICROMETER.value,
+            "vernier-micrometer",
+        ):
+            resolved_instrument = instrument or (
+                "micrometer"
+                if session.experiment_key == ExperimentType.MICROMETER.value
+                else "vernier_caliper"
+            )
+            return self._measurement.create_experiment(
+                actor,
+                group_id,
+                title=title,
+                instrument=resolved_instrument,
+                unit=unit,
+                zero_error_mm=zero_error_mm,
+                main_scale_division_mm=main_scale_division_mm,
+                vernier_divisions=vernier_divisions,
+                pitch_mm=pitch_mm,
+                thimble_divisions=thimble_divisions,
+                max_range_mm=max_range_mm,
+            )
+
+        return self._pendulum.create_experiment(
+            actor,
+            group_id,
+            title=title,
+            length_m=length_m,
+            gravity_m_s2=gravity_m_s2,
+            release_angle_deg=release_angle_deg,
+        )
 
     def _find_membership(self, actor: Actor):
         # The runner belongs to exactly one group per session; find it via
@@ -296,11 +368,7 @@ class GroupAttemptApplicationService:
         if experiment.status is ExperimentStatus.REVIEWED:
             raise ConflictError("This attempt has been reviewed and is locked.")
 
-        updated = self._pendulum.submit_experiment(
-            attempt_id,
-            actor,
-            reason=reason or "submitted_for_review",
-        )
+        updated = self._submit_for_type(attempt_id, actor, reason)
         self._unit_of_work.investigation.record_audit_event(
             actor_id=actor.actor_id,
             session_id=session.session_id,
@@ -315,18 +383,96 @@ class GroupAttemptApplicationService:
         )
         return self._attempt_view(updated, session), True
 
+    def _submit_for_type(self, attempt_id: UUID, actor: Actor, reason: str | None):
+        experiment = self._unit_of_work.experiments.get_by_id(attempt_id)
+        if experiment is not None and experiment.experiment_type.is_measurement:
+            return self._measurement.submit_experiment(
+                attempt_id,
+                actor,
+                reason=reason or "submitted_for_review",
+            )
+        return self._pendulum.submit_experiment(
+            attempt_id,
+            actor,
+            reason=reason or "submitted_for_review",
+        )
+
     def _attempt_view(self, experiment, session) -> dict:
-        return {
+        base = {
             "attempt_id": experiment.experiment_id,
             "session_id": session.session_id,
             "group_id": experiment.group_id,
             "title": experiment.title,
+            "experiment_type": experiment.experiment_type.value,
             "status": experiment.status.value,
             "revision_number": experiment.revision_number,
+            "explanation": experiment.explanation,
+            "updated_at": experiment.updated_at.isoformat(),
+        }
+
+        if experiment.experiment_type.is_measurement:
+            configuration = experiment.measurement_configuration
+            prediction = experiment.measurement_prediction
+            return {
+                **base,
+                "configuration": None,
+                "measurement_configuration": (
+                    {
+                        "instrument": configuration.instrument.value,
+                        "unit": configuration.unit,
+                        "zero_error_mm": configuration.zero_error_mm,
+                        "zero_correction_mm": configuration.zero_correction_mm,
+                        "least_count_mm": configuration.least_count_mm,
+                        "main_scale_division_mm": configuration.main_scale_division_mm,
+                        "vernier_divisions": configuration.vernier_divisions,
+                        "pitch_mm": configuration.pitch_mm,
+                        "thimble_divisions": configuration.thimble_divisions,
+                        "max_range_mm": configuration.max_range_mm,
+                    }
+                    if configuration is not None
+                    else None
+                ),
+                "trials": [],
+                "measurement_readings": [
+                    {
+                        "trial_number": reading.trial_number,
+                        "main_scale_reading_mm": reading.main_scale_reading_mm,
+                        "scale_division": reading.scale_division,
+                        "observed_mm": reading.observed_mm,
+                        "zero_error_mm": reading.zero_error_mm,
+                        "corrected_mm": reading.corrected_mm,
+                        "status": reading.status.value,
+                        "note": reading.note,
+                        "created_at": reading.created_at.isoformat(),
+                    }
+                    for reading in experiment.measurement_readings
+                ],
+                "measurement_prediction": (
+                    {
+                        "submitted_at": prediction.submitted_at.isoformat(),
+                        "predicted_value_mm": prediction.predicted_value_mm,
+                        "explanation": prediction.explanation,
+                        "confidence": prediction.confidence,
+                    }
+                    if prediction is not None
+                    else None
+                ),
+                "prediction": None,
+                "theory": None,
+                "simulation": None,
+            }
+
+        configuration = experiment.configuration
+        if configuration is None:
+            raise ConflictError(
+                "This pendulum experiment has no configuration."
+            )
+        return {
+            **base,
             "configuration": {
-                "length_m": experiment.configuration.length_m,
-                "gravity_m_s2": experiment.configuration.gravity_m_s2,
-                "release_angle_deg": experiment.configuration.release_angle_deg,
+                "length_m": configuration.length_m,
+                "gravity_m_s2": configuration.gravity_m_s2,
+                "release_angle_deg": configuration.release_angle_deg,
             },
             "trials": [
                 {
@@ -374,8 +520,6 @@ class GroupAttemptApplicationService:
                 if experiment.simulation is not None
                 else None
             ),
-            "explanation": experiment.explanation,
-            "updated_at": experiment.updated_at.isoformat(),
         }
 
     def get_attempt(self, actor: Actor, attempt_id: UUID) -> dict:

@@ -30,6 +30,7 @@ import { flushPendingOps } from "@/features/offline/sync";
 import { LoadingState, ErrorState, SyncBadge, StatusBadge } from "@/components/common/States";
 
 import { PendulumWorkbench, type PendulumAttemptRun } from "@/components/pendulum/PendulumWorkbench";
+import { MeasurementWorkspace } from "@/components/measurement/MeasurementWorkspace";
 
 const STEPS = [
   { id: "intro", label: "Introduction" },
@@ -200,7 +201,9 @@ function Workspace() {
         setPendingTrials(merged.pendingTrials);
         setPendingOpsCount(ops.filter((op) => op.sync_status !== "synced").length);
         setExplanation((prev) => (prev === "" ? data.explanation ?? "" : prev));
-        setLengthM(data.configuration.length_m);
+        if (data.configuration) {
+          setLengthM(data.configuration.length_m);
+        }
         setResults(null);
         setStatus("ready");
         if (!quiet) setBanner(null);
@@ -531,11 +534,44 @@ function Workspace() {
     return <div className="subject-page"><LoadingState label={attemptCreating ? "Creating your group’s workspace…" : "Opening the workspace…"} /></div>;
   }
 
-  const submitted = Boolean(receipt) || attempt.status === "submitted" || attempt.status === "reviewed";
-  const readOnly = submitted;
   const sessionReturnHref = shared && sessionParam
     ? `/teacher/investigations/${sessionParam}/shared-device?returned=1`
     : null;
+  const submitted = Boolean(receipt) || attempt.status === "submitted" || attempt.status === "reviewed";
+  const readOnly = submitted;
+  const isMeasurement =
+    attempt.experiment_type === "vernier-caliper" ||
+    attempt.experiment_type === "micrometer";
+
+  if (isMeasurement) {
+    return (
+      <div className="subject-page">
+        <div style={{ width: "min(1100px, 100% - 24px)", margin: "0 auto", padding: "20px 0 48px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
+            <div>
+              <span className="subject-pill">{shared ? "Shared device · your group" : "Group workspace"}</span>
+              <h1 style={{ fontFamily: "var(--font-display)", fontSize: "clamp(22px, 4vw, 34px)", margin: "6px 0 0", textTransform: "uppercase", lineHeight: 1 }}>
+                PRECISION <span className="accent">MEASUREMENT</span>
+              </h1>
+            </div>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <SyncBadge pending={pendingOpsCount} online={online} syncing={syncing} />
+              {!online ? <button type="button" className="t-btn t-btn--ghost t-btn--sm" onClick={manualSync}>Retry sync</button> : null}
+              {sessionReturnHref ? <Link className="t-btn t-btn--ink t-btn--sm" href={sessionReturnHref}>Return device to teacher</Link> : null}
+            </div>
+          </div>
+          {offline ? <div className="lab-banner lab-banner--error" role="alert">You appear to be offline. Everything you save stays on this device and syncs automatically.</div> : null}
+          <MeasurementWorkspace
+            attempt={attempt}
+            readOnly={readOnly}
+            onRefresh={async () => {
+              await loadAttempt(attempt.attempt_id, { quiet: true });
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="subject-page">

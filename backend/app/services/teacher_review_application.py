@@ -152,6 +152,8 @@ class TeacherReviewApplicationService:
                 else None
             ),
             "explanation": experiment.explanation,
+            "experiment_type": experiment.experiment_type.value,
+            "measurement": _measurement_view(experiment),
             "prediction": _prediction_view(experiment),
             "theory": _theory_view(experiment),
             "simulation": _simulation_view(experiment),
@@ -337,15 +339,30 @@ class TeacherReviewApplicationService:
                     "predicted_period_s": (
                         experiment.prediction.predicted_period_s
                         if experiment and experiment.prediction
-                        else None
+                        else (
+                            experiment.measurement_prediction.predicted_value_mm
+                            if experiment
+                            and experiment.measurement_prediction
+                            else None
+                        )
                     ),
                     "theoretical_period_s": (
                         experiment.theory.theoretical_period_s
                         if experiment and experiment.theory
                         else None
                     ),
-                    "average_period_s": _average_period(experiment),
-                    "trial_count": len(experiment.trials) if experiment else 0,
+                    "average_period_s": (
+                        _measurement_mean(experiment)
+                        if experiment
+                        and experiment.experiment_type.is_measurement
+                        else _average_period(experiment)
+                    ),
+                    "trial_count": (
+                        len(experiment.measurement_readings)
+                        if experiment
+                        and experiment.experiment_type.is_measurement
+                        else (len(experiment.trials) if experiment else 0)
+                    ),
                     "percentage_error_percent": _percentage_error(experiment),
                     "prediction_percentage_error_percent": (
                         _prediction_error(experiment)
@@ -494,6 +511,8 @@ class TeacherReviewApplicationService:
         )
 
     def _results_view(self, experiment) -> dict | None:
+        if experiment.experiment_type.is_measurement:
+            return _measurement_results(experiment)
         stats = _evidence_stats(experiment)
         if stats is None:
             return None
@@ -509,6 +528,124 @@ class TeacherReviewApplicationService:
 # ------------------------------------------------------------------ #
 # Module-level evidence helpers
 # ------------------------------------------------------------------ #
+
+
+def _measurement_view(experiment) -> dict | None:
+    """Preserved raw readings plus derived values for teacher review."""
+    if not experiment.experiment_type.is_measurement:
+        return None
+
+    configuration = experiment.measurement_configuration
+    prediction = experiment.measurement_prediction
+    return {
+        "configuration": (
+            {
+                "instrument": configuration.instrument.value,
+                "unit": configuration.unit,
+                "least_count_mm": configuration.least_count_mm,
+                "zero_error_mm": configuration.zero_error_mm,
+                "zero_correction_mm": configuration.zero_correction_mm,
+                "main_scale_division_mm": configuration.main_scale_division_mm,
+                "vernier_divisions": configuration.vernier_divisions,
+                "pitch_mm": configuration.pitch_mm,
+                "thimble_divisions": configuration.thimble_divisions,
+            }
+            if configuration is not None
+            else None
+        ),
+        "prediction": (
+            {
+                "submitted_at": prediction.submitted_at.isoformat(),
+                "predicted_value_mm": prediction.predicted_value_mm,
+                "explanation": prediction.explanation,
+                "confidence": prediction.confidence,
+            }
+            if prediction is not None
+            else None
+        ),
+        "readings": [
+            {
+                "trial_number": reading.trial_number,
+                "main_scale_reading_mm": reading.main_scale_reading_mm,
+                "scale_division": reading.scale_division,
+                "observed_mm": reading.observed_mm,
+                "zero_error_mm": reading.zero_error_mm,
+                "corrected_mm": reading.corrected_mm,
+                "status": reading.status.value,
+                "note": reading.note,
+                "created_at": reading.created_at.isoformat(),
+            }
+            for reading in sorted(
+                experiment.measurement_readings,
+                key=lambda reading: reading.trial_number,
+            )
+        ],
+    }
+
+
+def _measurement_mean(experiment) -> float | None:
+    """Mean corrected reading, or None when nothing has been recorded."""
+    corrected = [
+        reading.corrected_mm
+        for reading in experiment.measurement_readings
+        if reading.status.value == "valid"
+    ]
+    if not corrected:
+        return None
+    return sum(corrected) / len(corrected)
+
+
+def _measurement_results(experiment) -> dict | None:
+    """Mean, spread and uncertainty from the preserved corrected readings."""
+    from app.scientific_engine.measurement import summarize_readings
+
+    configuration = experiment.measurement_configuration
+    corrected = [
+        reading.corrected_mm
+        for reading in experiment.measurement_readings
+        if reading.status.value == "valid"
+    ]
+    if configuration is None or not corrected:
+        return None
+
+    summary = summarize_readings(
+        corrected, resolution_mm=configuration.least_count_mm
+    )
+    predicted = (
+        experiment.measurement_prediction.predicted_value_mm
+        if experiment.measurement_prediction is not None
+        else None
+    )
+    mean_corrected = float(summary["mean_mm"])
+    return {
+        "instrument": configuration.instrument.value,
+        "least_count_mm": configuration.least_count_mm,
+        "zero_error_mm": configuration.zero_error_mm,
+        "zero_correction_mm": configuration.zero_correction_mm,
+        "number_of_readings": summary["count"],
+        "mean_corrected_mm": mean_corrected,
+        "standard_deviation_mm": (
+            float(summary["standard_deviation_mm"])
+            if summary["standard_deviation_mm"] is not None
+            else None
+        ),
+        "standard_error_mm": (
+            float(summary["standard_error_mm"])
+            if summary["standard_error_mm"] is not None
+            else None
+        ),
+        "combined_uncertainty_mm": (
+            float(summary["combined_uncertainty_mm"])
+            if summary["combined_uncertainty_mm"] is not None
+            else None
+        ),
+        "predicted_value_mm": predicted,
+        "prediction_absolute_error_mm": (
+            abs(mean_corrected - predicted)
+            if predicted is not None
+            else None
+        ),
+    }
 
 
 def _prediction_view(experiment):

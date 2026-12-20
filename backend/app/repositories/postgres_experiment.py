@@ -30,6 +30,8 @@ _EXPERIMENT_COLUMNS = (
     "revision_number",
     "created_at",
     "updated_at",
+    "experiment_type",
+    "measurement_evidence",
 )
 
 
@@ -47,6 +49,27 @@ class PostgresExperimentRepository:
         if connection is None:
             raise ValueError("connection cannot be None.")
         self._connection = connection
+        self._measurement_columns: bool | None = None
+
+    def _has_measurement_columns(self) -> bool:
+        """Whether the optional measurement migration has been applied.
+
+        The shared database may not be migrated yet. Pendulum experiments
+        must keep working exactly as before in that case, so the extra
+        columns are only referenced when they actually exist.
+        """
+        if self._measurement_columns is None:
+            cursor = self._connection.execute(
+                """
+                SELECT 1
+                FROM information_schema.columns
+                WHERE table_schema = 'public'
+                  AND table_name = 'experiments'
+                  AND column_name = 'measurement_evidence'
+                """
+            )
+            self._measurement_columns = cursor.fetchone() is not None
+        return self._measurement_columns
 
     @staticmethod
     def _mapping(
@@ -75,6 +98,17 @@ class PostgresExperimentRepository:
         if not isinstance(experiment_id, UUID):
             raise ValueError("experiment_id must be a UUID.")
         lock_clause = " FOR UPDATE" if for_update else ""
+        has_measurement = self._has_measurement_columns()
+        extra_columns = (
+            ",\n                experiment_type,\n                measurement_evidence"
+            if has_measurement
+            else ""
+        )
+        columns = (
+            _EXPERIMENT_COLUMNS
+            if has_measurement
+            else _EXPERIMENT_COLUMNS[:14]
+        )
         cursor = self._connection.execute(
             f"""
             SELECT
@@ -91,7 +125,7 @@ class PostgresExperimentRepository:
                 status,
                 revision_number,
                 created_at,
-                updated_at
+                updated_at{extra_columns}
             FROM public.experiments
             WHERE experiment_id = %s{lock_clause}
             """,
@@ -103,7 +137,7 @@ class PostgresExperimentRepository:
             return None
 
         return experiment_from_record(
-            self._mapping(_EXPERIMENT_COLUMNS, row)
+            self._mapping(columns, row)
         )
 
     def save(self, experiment: Experiment) -> None:
@@ -112,11 +146,38 @@ class PostgresExperimentRepository:
 
         record = experiment_to_record(experiment)
 
+        has_measurement = self._has_measurement_columns()
+        if experiment.experiment_type.is_measurement and not has_measurement:
+            raise ValueError(
+                "Measurement experiments require the measurement migration "
+                "to be applied to the database."
+            )
+        extra_values = (
+            (
+                record["experiment_type"],
+                _jsonb_or_none(record["measurement_evidence"]),
+            )
+            if has_measurement
+            else ()
+        )
+        extra_columns = (
+            ",\n                experiment_type,\n                measurement_evidence"
+            if has_measurement
+            else ""
+        )
+        extra_placeholders = ",\n                %s,\n                %s" if has_measurement else ""
+        extra_update = (
+            ",\n                experiment_type = EXCLUDED.experiment_type"
+            ",\n                measurement_evidence = EXCLUDED.measurement_evidence"
+            if has_measurement
+            else ""
+        )
+
         parameters = (
             record["experiment_id"],
             record["group_id"],
             record["title"],
-            Jsonb(record["configuration"]),
+            Jsonb(record["configuration"]) if record["configuration"] is not None else None,
             _jsonb_or_none(record["prediction"]),
             _jsonb_or_none(record["simulation"]),
             _jsonb_or_none(record["theory"]),
@@ -126,11 +187,12 @@ class PostgresExperimentRepository:
             record["revision_number"],
             record["created_at"],
             record["updated_at"],
+            *extra_values,
             record["group_id"],
         )
 
         cursor = self._connection.execute(
-            """
+            f"""
             INSERT INTO public.experiments (
                 experiment_id,
                 session_id,
@@ -145,7 +207,7 @@ class PostgresExperimentRepository:
                 status,
                 revision_number,
                 created_at,
-                updated_at
+                updated_at{extra_columns}
             )
             SELECT
                 %s,
@@ -161,7 +223,7 @@ class PostgresExperimentRepository:
                 %s,
                 %s,
                 %s,
-                %s
+                %s{extra_placeholders}
             FROM public.classroom_groups AS cg
             WHERE cg.group_id = %s
             ON CONFLICT (experiment_id)
@@ -175,7 +237,7 @@ class PostgresExperimentRepository:
                 explanation = EXCLUDED.explanation,
                 status = EXCLUDED.status,
                 revision_number = EXCLUDED.revision_number,
-                updated_at = EXCLUDED.updated_at
+                updated_at = EXCLUDED.updated_at{extra_update}
             WHERE
                 public.experiments.group_id = EXCLUDED.group_id
                 AND public.experiments.session_id = EXCLUDED.session_id

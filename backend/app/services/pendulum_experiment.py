@@ -30,6 +30,7 @@ from app.models.classroom import ClassroomGroup
 from app.models.experiment import (
     Experiment,
     ExperimentStatus,
+    ExperimentType,
     PendulumConfiguration,
     PredictionEvidence,
     TheoryProvenance,
@@ -49,6 +50,7 @@ from app.scientific_engine.pendulum.experimental import (
 )
 from app.services.authorization import is_active_group_member
 from app.services.experiment_lifecycle import transition_experiment
+from app.services.experiment_service_base import ExperimentServiceBase
 from app.services.revision import create_experiment_revision
 
 THEORY_ASSUMPTIONS = (
@@ -66,116 +68,19 @@ _MUTABLE_STATUSES = (
 )
 
 
-class PendulumExperimentService:
+class PendulumExperimentService(ExperimentServiceBase):
     """Manage student-owned Simple Pendulum investigation evidence."""
 
-    def __init__(self, unit_of_work):
-        self.uow = unit_of_work
+    EXPERIMENT_TYPES = (ExperimentType.PENDULUM,)
 
     @staticmethod
-    def _now() -> datetime:
-        return datetime.now(timezone.utc)
-
-    # ------------------------------------------------------------------ #
-    # Authorization helpers                                               #
-    # ------------------------------------------------------------------ #
-
-    def _require_active_member(
-        self,
-        actor: Actor,
-        group: ClassroomGroup | None,
-    ) -> ClassroomGroup:
-        if group is None:
-            raise NotFoundError("The classroom group does not exist.")
-
-        membership = self.uow.groups.get_membership(
-            group.group_id,
-            actor.actor_id,
-        )
-
-        if membership is None or not is_active_group_member(
-            actor, group, membership
-        ):
-            raise PermissionDeniedError(
-                "You must be an active member of this group to work on "
-                "its experiments."
-            )
-
-        return group
-
-    def _load_experiment_for_actor(
-        self,
-        experiment_id: UUID,
-        actor: Actor,
-        *,
-        for_update: bool = False,
-    ) -> tuple[Experiment, ClassroomGroup]:
-        if for_update:
-            experiment = self.uow.experiments.get_by_id_for_update(
-                experiment_id
-            )
-        else:
-            experiment = self.uow.experiments.get_by_id(experiment_id)
-
-        if experiment is None:
-            raise NotFoundError(
-                f"Experiment {experiment_id} does not exist."
-            )
-
-        group = self._require_active_member(
-            actor,
-            self.uow.groups.get_by_id(experiment.group_id),
-        )
-
-        return experiment, group
-
-    # ------------------------------------------------------------------ #
-    # Shared persistence helpers                                          #
-    # ------------------------------------------------------------------ #
-
-    @staticmethod
-    def _ensure_mutable(experiment: Experiment) -> None:
-        if experiment.status not in _MUTABLE_STATUSES:
+    def _require_pendulum_configuration(experiment: Experiment) -> PendulumConfiguration:
+        if experiment.configuration is None:
             raise ConflictError(
-                f"This experiment is {experiment.status.value}; its "
-                "evidence can no longer be changed."
+                "This experiment has no pendulum configuration."
             )
+        return experiment.configuration
 
-    def _advance_to_in_progress(
-        self,
-        experiment: Experiment,
-        now: datetime,
-    ) -> Experiment:
-        if experiment.status is not ExperimentStatus.DRAFT:
-            return experiment
-
-        return replace(
-            experiment,
-            status=ExperimentStatus.IN_PROGRESS,
-            updated_at=now,
-        )
-
-    def _record_revision(
-        self,
-        experiment: Experiment,
-        actor: Actor,
-        reason: str,
-        now: datetime,
-    ) -> Experiment:
-        """Persist the post-change aggregate and its immutable revision."""
-        revision = create_experiment_revision(
-            experiment,
-            actor.actor_id,
-            reason,
-            now,
-        )
-        experiment = replace(
-            experiment,
-            revision_number=revision.revision_number,
-        )
-        self.uow.experiments.save(experiment)
-        self.uow.experiment_revisions.save_revision(revision)
-        return experiment
 
     # ------------------------------------------------------------------ #
     # Commands                                                           #
@@ -326,7 +231,7 @@ class PendulumExperimentService:
 
         trial = TrialEvidence(
             trial_number=next_number,
-            entered_length=experiment.configuration.length_m,
+            entered_length=self._require_pendulum_configuration(experiment).length_m,
             length_unit="m",
             entered_time=measured_time_s,
             time_unit="s",
@@ -374,7 +279,7 @@ class PendulumExperimentService:
         self._ensure_mutable(experiment)
 
         simulation = SimulationProvenance(
-            configuration=experiment.configuration,
+            configuration=self._require_pendulum_configuration(experiment),
             simulated_period_s=simulated_period_s,
             simulation_version=simulation_version,
             created_at=moment,
@@ -529,8 +434,8 @@ class PendulumExperimentService:
             experiment.theory.theoretical_period_s
             if experiment.theory is not None
             else calculate_period(
-                experiment.configuration.length_m,
-                experiment.configuration.gravity_m_s2,
+                self._require_pendulum_configuration(experiment).length_m,
+                self._require_pendulum_configuration(experiment).gravity_m_s2,
             )
         )
 

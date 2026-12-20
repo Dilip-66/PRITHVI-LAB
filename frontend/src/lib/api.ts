@@ -27,6 +27,22 @@ export function setStudentToken(token: string): void {
   }
 }
 
+const STUDENT_ACTOR_ID_KEY = "prithvix_student_actor_id";
+
+export function getStudentActorId(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(STUDENT_ACTOR_ID_KEY) ?? null;
+}
+
+export function setStudentActorId(actorId: string): void {
+  if (typeof window === "undefined") return;
+  if (actorId.trim()) {
+    window.localStorage.setItem(STUDENT_ACTOR_ID_KEY, actorId.trim());
+  } else {
+    window.localStorage.removeItem(STUDENT_ACTOR_ID_KEY);
+  }
+}
+
 export function getToken(): string {
   if (typeof window === "undefined") return "";
   return window.sessionStorage.getItem(TOKEN_KEY) ?? "";
@@ -764,6 +780,17 @@ export function getTeacherOverview() {
   return request<TeacherOverviewView>("GET", "/api/v1/teacher/overview");
 }
 
+export interface TeacherInvitationResponse {
+  invitation_id: string;
+  email: string;
+  token: string;
+  expires_at: string;
+}
+
+export function createTeacherInvitation(email: string) {
+  return request<TeacherInvitationResponse>("POST", "/api/v1/teacher/invitations", { email });
+}
+
 export async function classroomInvestigationSummary(classroomId: string) {
   return request<Record<string, unknown>>("GET", `/api/v1/classrooms/${classroomId}/investigation-summary`);
 }
@@ -823,7 +850,11 @@ export interface GroupAttemptView {
   title: string;
   status: string;
   revision_number: number;
+  experiment_type?: string;
   configuration: { length_m: number; gravity_m_s2: number; release_angle_deg: number };
+  measurement_configuration?: MeasurementConfigurationView | null;
+  measurement_readings?: MeasurementReadingView[];
+  measurement_prediction?: MeasurementPredictionView | null;
   prediction: { submitted_at: string; predicted_period_s: number | null; explanation: string | null; confidence: number | null } | null;
   theory: { theoretical_period_s: number; model_name: string; model_version: string; assumptions: string[] } | null;
   simulation?: { simulated_period_s: number; simulation_version: string; observations: number[]; created_at: string } | null;
@@ -832,7 +863,135 @@ export interface GroupAttemptView {
   updated_at: string;
 }
 
-export function createOrGetGroupAttempt(input: { title?: string; length_m: number; gravity_m_s2?: number; release_angle_deg?: number }) {
+/* ---------------- Precision measurement evidence ---------------- */
+
+export interface MeasurementConfigurationView {
+  instrument: "vernier_caliper" | "micrometer";
+  unit: string;
+  zero_error_mm: number;
+  zero_correction_mm: number;
+  least_count_mm: number;
+  main_scale_division_mm: number;
+  vernier_divisions: number;
+  pitch_mm: number;
+  thimble_divisions: number;
+  max_range_mm: number | null;
+}
+
+export interface MeasurementReadingView {
+  trial_number: number;
+  main_scale_reading_mm: number;
+  scale_division: number;
+  observed_mm: number;
+  zero_error_mm: number;
+  corrected_mm: number;
+  status: string;
+  note: string | null;
+  created_at: string;
+}
+
+export interface MeasurementPredictionView {
+  submitted_at: string;
+  predicted_value_mm: number;
+  explanation: string | null;
+  confidence: number | null;
+}
+
+export interface MeasurementResultsView {
+  experiment_id: string;
+  instrument: string;
+  unit: string;
+  least_count_mm: number;
+  zero_error_mm: number;
+  zero_correction_mm: number;
+  number_of_readings: number;
+  trial_corrected_mm: number[];
+  mean_corrected_mm: number;
+  standard_deviation_mm: number | null;
+  standard_error_mm: number | null;
+  combined_uncertainty_mm: number | null;
+  predicted_value_mm: number | null;
+  prediction_absolute_error_mm: number | null;
+  prediction_percentage_error_percent: number | null;
+}
+
+export interface MeasurementConfigurationPayload {
+  unit?: string;
+  zero_error_mm?: number;
+  main_scale_division_mm?: number;
+  vernier_divisions?: number;
+  pitch_mm?: number;
+  thimble_divisions?: number;
+  max_range_mm?: number | null;
+}
+
+export function addMeasurementReadingAuthed(
+  attemptId: string,
+  body: {
+    main_scale_reading_mm: number;
+    scale_division: number;
+    trial_number?: number;
+    note?: string | null;
+  },
+  token: string,
+) {
+  return request<GroupAttemptView>(
+    "POST",
+    `/api/v1/experiments/${attemptId}/readings`,
+    body,
+    { tokenOverride: token },
+  );
+}
+
+export function saveMeasurementPredictionAuthed(
+  attemptId: string,
+  body: { predicted_value_mm: number; explanation?: string | null; confidence?: number | null },
+  token: string,
+) {
+  return request<GroupAttemptView>(
+    "PUT",
+    `/api/v1/experiments/${attemptId}/measurement-prediction`,
+    body,
+    { tokenOverride: token },
+  );
+}
+
+export function updateMeasurementConfigurationAuthed(
+  attemptId: string,
+  body: MeasurementConfigurationPayload,
+  token: string,
+) {
+  return request<GroupAttemptView>(
+    "PUT",
+    `/api/v1/experiments/${attemptId}/measurement-configuration`,
+    body,
+    { tokenOverride: token },
+  );
+}
+
+export function getMeasurementResultsAuthed(attemptId: string, token: string) {
+  return request<MeasurementResultsView>(
+    "GET",
+    `/api/v1/experiments/${attemptId}/measurement-results`,
+    undefined,
+    { tokenOverride: token },
+  );
+}
+
+export function createOrGetGroupAttempt(input: {
+  title?: string;
+  length_m: number;
+  gravity_m_s2?: number;
+  release_angle_deg?: number;
+  instrument?: "vernier_caliper" | "micrometer";
+  unit?: string;
+  zero_error_mm?: number;
+  main_scale_division_mm?: number;
+  vernier_divisions?: number;
+  pitch_mm?: number;
+  thimble_divisions?: number;
+  max_range_mm?: number | null;
+}) {
   return request<{ attempt_id: string; session_id: string; group_id: string; created: boolean }>(
     "POST",
     "/api/v1/group-attempts",
@@ -929,10 +1088,22 @@ export interface ReviewDetailView {
   simulation: { simulated_period_s: number; simulation_version: string; observations: number[]; created_at: string } | null;
   trials: GroupAttemptView["trials"];
   results: {
-    number_of_trials: number;
-    trial_periods_s: number[];
-    average_period_s: number;
-    standard_deviation_s: number | null;
+    // Pendulum aggregate
+    number_of_trials?: number;
+    trial_periods_s?: number[];
+    average_period_s?: number;
+    standard_deviation_s?: number | null;
+    // Precision measurement aggregate
+    instrument?: string;
+    least_count_mm?: number;
+    zero_error_mm?: number;
+    zero_correction_mm?: number;
+    number_of_readings?: number;
+    mean_corrected_mm?: number;
+    standard_error_mm?: number | null;
+    combined_uncertainty_mm?: number | null;
+    predicted_value_mm?: number | null;
+    prediction_absolute_error_mm?: number | null;
     comparison: {
       reference: { source: string; period_s: number };
       comparisons: {
@@ -940,6 +1111,32 @@ export interface ReviewDetailView {
         experiment: { source: string; available: boolean; period_s: number | null; absolute_difference_s: number | null; percentage_error_percent: number | null };
       };
     } | null;
+  } | null;
+  experiment_type?: string;
+  measurement?: {
+    configuration: {
+      instrument: string;
+      unit: string;
+      least_count_mm: number;
+      zero_error_mm: number;
+      zero_correction_mm: number;
+      main_scale_division_mm: number;
+      vernier_divisions: number;
+      pitch_mm: number;
+      thimble_divisions: number;
+    } | null;
+    prediction: { submitted_at: string; predicted_value_mm: number; explanation: string | null; confidence: number | null } | null;
+    readings: Array<{
+      trial_number: number;
+      main_scale_reading_mm: number;
+      scale_division: number;
+      observed_mm: number;
+      zero_error_mm: number;
+      corrected_mm: number;
+      status: string;
+      note: string | null;
+      created_at: string;
+    }>;
   } | null;
   revisions: Array<{ revision_id: string; revision_number: number; reason: string; created_at: string }>;
   reviews: Array<{ review_id: string; decision: string; feedback: string; reviewed_revision_number: number | null; reviewer_actor_id: string; created_at: string }>;

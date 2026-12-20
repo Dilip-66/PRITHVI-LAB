@@ -63,6 +63,8 @@ def test_get_by_id_returns_experiment(
         1,
         experiment.created_at,
         experiment.updated_at,
+        "simple-pendulum",
+        None,
     )
 
     result = repository.get_by_id(experiment.experiment_id)
@@ -110,6 +112,8 @@ def test_get_by_id_for_update_locks_experiment(
         1,
         experiment.created_at,
         experiment.updated_at,
+        "simple-pendulum",
+        None,
     )
     result = repository.get_by_id_for_update(
         experiment.experiment_id
@@ -162,7 +166,9 @@ def test_save_inserts_experiment_and_resolves_session_from_group(
     assert parameters[10] == 1
     assert parameters[11] == experiment.created_at
     assert parameters[12] == experiment.updated_at
-    assert parameters[13] == experiment.group_id
+    assert parameters[13] == "simple-pendulum"
+    assert parameters[14] is None  # measurement_evidence
+    assert parameters[15] == experiment.group_id
 
 
 def test_save_rejects_missing_group(repository, connection, experiment):
@@ -205,6 +211,9 @@ def test_repository_does_not_manage_connection_lifecycle(
 ):
     connection.execute.side_effect = [
         MagicMock(
+            fetchone=MagicMock(return_value=(1,))
+        ),
+        MagicMock(
             fetchone=MagicMock(
                 return_value=(
                     experiment.experiment_id,
@@ -225,6 +234,8 @@ def test_repository_does_not_manage_connection_lifecycle(
                     1,
                     experiment.created_at,
                     experiment.updated_at,
+                    "simple-pendulum",
+                    None,
                 )
             )
         ),

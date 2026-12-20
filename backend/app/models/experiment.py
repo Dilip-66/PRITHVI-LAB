@@ -203,6 +203,209 @@ class PendulumConfiguration:
         object.__setattr__(self, "release_angle_deg", angle)
 
 
+class ExperimentType(str, Enum):
+    """Which scientific investigation an experiment aggregate represents."""
+
+    PENDULUM = "simple-pendulum"
+    VERNIER_CALIPER = "vernier-caliper"
+    MICROMETER = "micrometer"
+
+    @property
+    def is_measurement(self) -> bool:
+        return self is not ExperimentType.PENDULUM
+
+
+class MeasurementInstrument(str, Enum):
+    """Precision length instruments supported by the measurement engine."""
+
+    VERNIER_CALIPER = "vernier_caliper"
+    MICROMETER = "micrometer"
+
+
+MEASUREMENT_INSTRUMENT_TO_TYPE = {
+    MeasurementInstrument.VERNIER_CALIPER: ExperimentType.VERNIER_CALIPER,
+    MeasurementInstrument.MICROMETER: ExperimentType.MICROMETER,
+}
+
+SUPPORTED_MEASUREMENT_UNITS = ("mm", "cm")
+
+
+@dataclass(frozen=True, slots=True)
+class MeasurementConfiguration:
+    """Instrument specification for a precision measurement experiment.
+
+    Least count is never assumed: it is derived from the stated
+    main-scale division / vernier divisions (caliper) or pitch /
+    thimble divisions (micrometer).
+    """
+
+    instrument: MeasurementInstrument
+    unit: str = "mm"
+    zero_error_mm: float = 0.0
+    main_scale_division_mm: float = 1.0
+    vernier_divisions: int = 50
+    pitch_mm: float = 0.5
+    thimble_divisions: int = 50
+    max_range_mm: float | None = None
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "instrument",
+            _coerce_enum(
+                self.instrument, MeasurementInstrument, "instrument"
+            ),
+        )
+        unit = _require_non_empty_string(self.unit, "unit").lower()
+        if unit not in SUPPORTED_MEASUREMENT_UNITS:
+            raise ValueError(
+                "unit must be one of: "
+                + ", ".join(SUPPORTED_MEASUREMENT_UNITS)
+                + "."
+            )
+        object.__setattr__(self, "unit", unit)
+
+        zero_error = _require_finite_number(
+            self.zero_error_mm, "zero_error_mm"
+        )
+        if abs(zero_error) >= 1:
+            raise ValueError(
+                "zero_error_mm must be smaller than one millimetre."
+            )
+
+        object.__setattr__(
+            self,
+            "main_scale_division_mm",
+            _require_positive_finite_number(
+                self.main_scale_division_mm, "main_scale_division_mm"
+            ),
+        )
+        object.__setattr__(
+            self,
+            "pitch_mm",
+            _require_positive_finite_number(self.pitch_mm, "pitch_mm"),
+        )
+        for field_name in ("vernier_divisions", "thimble_divisions"):
+            value = getattr(self, field_name)
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ValueError(f"{field_name} must be a whole number.")
+            if value <= 0:
+                raise ValueError(f"{field_name} must be greater than zero.")
+
+        if self.max_range_mm is not None:
+            object.__setattr__(
+                self,
+                "max_range_mm",
+                _require_positive_finite_number(
+                    self.max_range_mm, "max_range_mm"
+                ),
+            )
+
+    @property
+    def least_count_mm(self) -> float:
+        if self.instrument is MeasurementInstrument.VERNIER_CALIPER:
+            return self.main_scale_division_mm / self.vernier_divisions
+        return self.pitch_mm / self.thimble_divisions
+
+    @property
+    def zero_correction_mm(self) -> float:
+        """Correction added to a raw reading: the negative of zero error."""
+        return -self.zero_error_mm
+
+
+@dataclass(frozen=True, slots=True)
+class MeasurementPrediction:
+    """A student's expected measurement, committed before readings."""
+
+    submitted_at: datetime
+    predicted_value_mm: float
+    explanation: str | None = None
+    confidence: float | None = None
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "submitted_at",
+            _require_aware(self.submitted_at, "submitted_at"),
+        )
+        object.__setattr__(
+            self,
+            "predicted_value_mm",
+            _require_positive_finite_number(
+                self.predicted_value_mm, "predicted_value_mm"
+            ),
+        )
+        object.__setattr__(
+            self,
+            "explanation",
+            _optional_text(self.explanation, "explanation"),
+        )
+        if self.confidence is not None:
+            confidence = _require_finite_number(
+                self.confidence, "confidence"
+            )
+            if not 0 <= confidence <= 1:
+                raise ValueError("confidence must be between 0 and 1.")
+            object.__setattr__(self, "confidence", confidence)
+
+
+@dataclass(frozen=True, slots=True)
+class MeasurementReading:
+    """One preserved precision reading.
+
+    Raw scale inputs are kept separate from the derived observed and
+    corrected values so the original evidence is never overwritten.
+    """
+
+    trial_number: int
+    main_scale_reading_mm: float
+    scale_division: int
+    observed_mm: float
+    zero_error_mm: float
+    corrected_mm: float
+    created_at: datetime
+    note: str | None = None
+    status: TrialStatus = TrialStatus.VALID
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "trial_number",
+            _require_positive_int(self.trial_number, "trial_number"),
+        )
+        main = _require_finite_number(
+            self.main_scale_reading_mm, "main_scale_reading_mm"
+        )
+        if main < 0:
+            raise ValueError("main_scale_reading_mm cannot be negative.")
+        if isinstance(self.scale_division, bool) or not isinstance(
+            self.scale_division, int
+        ):
+            raise ValueError("scale_division must be a whole number.")
+        if self.scale_division < 0:
+            raise ValueError("scale_division cannot be negative.")
+
+        for field_name in ("observed_mm", "zero_error_mm", "corrected_mm"):
+            value = _require_finite_number(
+                getattr(self, field_name), field_name
+            )
+            if field_name != "zero_error_mm" and value < 0:
+                raise ValueError(f"{field_name} cannot be negative.")
+
+        object.__setattr__(
+            self,
+            "created_at",
+            _require_aware(self.created_at, "created_at"),
+        )
+        object.__setattr__(self, "note", _optional_text(self.note, "note"))
+        object.__setattr__(
+            self,
+            "status",
+            _coerce_enum(self.status, TrialStatus, "status"),
+        )
+
+
+
 @dataclass(frozen=True, slots=True)
 class PredictionEvidence:
     """Original prediction evidence captured before investigation."""
@@ -457,17 +660,87 @@ def _require_trials(value: object, field_name: str) -> tuple[TrialEvidence, ...]
     return trials
 
 
+def _require_measurement_readings(
+    value: object,
+) -> tuple[MeasurementReading, ...]:
+    readings = _require_collection(value, "measurement_readings")
+    for reading in readings:
+        if not isinstance(reading, MeasurementReading):
+            raise ValueError(
+                "measurement_readings must contain MeasurementReading "
+                "instances."
+            )
+    trial_numbers = [reading.trial_number for reading in readings]
+    if len(trial_numbers) != len(set(trial_numbers)):
+        raise ValueError(
+            "Measurement trial numbers must be unique within an experiment."
+        )
+    return readings
+
+
+def _validate_experiment_evidence(
+    experiment_type: ExperimentType,
+    configuration,
+    measurement_configuration,
+    measurement_prediction,
+    measurement_readings,
+) -> None:
+    """Enforce one coherent evidence shape per experiment type.
+
+    Pendulum experiments keep their original contract exactly; measurement
+    experiments must never carry pendulum configuration or trials, and
+    pendulum experiments must never carry measurement evidence.
+    """
+    if experiment_type is ExperimentType.PENDULUM:
+        if not isinstance(configuration, PendulumConfiguration):
+            raise ValueError(
+                "configuration must be a PendulumConfiguration for "
+                "pendulum experiments."
+            )
+        if (
+            measurement_configuration is not None
+            or measurement_prediction is not None
+            or measurement_readings
+        ):
+            raise ValueError(
+                "Pendulum experiments cannot carry measurement evidence."
+            )
+        return
+
+    if configuration is not None:
+        raise ValueError(
+            "Measurement experiments do not use a pendulum configuration."
+        )
+    if not isinstance(measurement_configuration, MeasurementConfiguration):
+        raise ValueError(
+            "measurement_configuration is required for measurement "
+            "experiments."
+        )
+    if (
+        measurement_prediction is not None
+        and not isinstance(measurement_prediction, MeasurementPrediction)
+    ):
+        raise ValueError(
+            "measurement_prediction must be a MeasurementPrediction or None."
+        )
+
+
+
 @dataclass(frozen=True, slots=True)
 class ExperimentEvidenceSnapshot:
     """Immutable evidence captured from an experiment revision."""
 
     title: str
-    configuration: PendulumConfiguration
+    configuration: PendulumConfiguration | None
     prediction: PredictionEvidence | None = None
     simulation: SimulationProvenance | None = None
     theory: TheoryProvenance | None = None
     trials: tuple[TrialEvidence, ...] = ()
     explanation: str | None = None
+    experiment_type: ExperimentType = ExperimentType.PENDULUM
+    measurement_configuration: MeasurementConfiguration | None = None
+    measurement_prediction: MeasurementPrediction | None = None
+    measurement_readings: tuple[MeasurementReading, ...] = ()
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -475,11 +748,23 @@ class ExperimentEvidenceSnapshot:
             "title",
             _require_non_empty_string(self.title, "title"),
         )
-
-        if not isinstance(self.configuration, PendulumConfiguration):
-            raise ValueError(
-                "configuration must be a PendulumConfiguration instance."
-            )
+        object.__setattr__(
+            self,
+            "experiment_type",
+            _coerce_enum(self.experiment_type, ExperimentType, "experiment_type"),
+        )
+        object.__setattr__(
+            self,
+            "measurement_readings",
+            _require_measurement_readings(self.measurement_readings),
+        )
+        _validate_experiment_evidence(
+            self.experiment_type,
+            self.configuration,
+            self.measurement_configuration,
+            self.measurement_prediction,
+            self.measurement_readings,
+        )
 
         if self.prediction is not None and not isinstance(
             self.prediction, PredictionEvidence
@@ -519,7 +804,7 @@ class Experiment:
     experiment_id: UUID
     group_id: UUID
     title: str
-    configuration: PendulumConfiguration
+    configuration: PendulumConfiguration | None
     created_at: datetime
     updated_at: datetime
     prediction: PredictionEvidence | None = None
@@ -529,6 +814,10 @@ class Experiment:
     explanation: str | None = None
     status: ExperimentStatus = ExperimentStatus.DRAFT
     revision_number: int = 1
+    experiment_type: ExperimentType = ExperimentType.PENDULUM
+    measurement_configuration: MeasurementConfiguration | None = None
+    measurement_prediction: MeasurementPrediction | None = None
+    measurement_readings: tuple[MeasurementReading, ...] = ()
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -546,11 +835,23 @@ class Experiment:
             "title",
             _require_non_empty_string(self.title, "title"),
         )
-
-        if not isinstance(self.configuration, PendulumConfiguration):
-            raise ValueError(
-                "configuration must be a PendulumConfiguration instance."
-            )
+        object.__setattr__(
+            self,
+            "experiment_type",
+            _coerce_enum(self.experiment_type, ExperimentType, "experiment_type"),
+        )
+        object.__setattr__(
+            self,
+            "measurement_readings",
+            _require_measurement_readings(self.measurement_readings),
+        )
+        _validate_experiment_evidence(
+            self.experiment_type,
+            self.configuration,
+            self.measurement_configuration,
+            self.measurement_prediction,
+            self.measurement_readings,
+        )
 
         object.__setattr__(
             self,

@@ -50,7 +50,12 @@ class ClassroomView(BaseModel):
 # Investigation sessions
 # ------------------------------------------------------------------ #
 
-ExperimentKey = Literal["simple-pendulum"]
+ExperimentKey = Literal[
+    "simple-pendulum",
+    "vernier-caliper",
+    "vernier-micrometer",
+    "micrometer",
+]
 AccessMode = Literal["shared_device", "student_devices"]
 SessionStatus = Literal["draft", "active", "paused", "closed", "expired"]
 

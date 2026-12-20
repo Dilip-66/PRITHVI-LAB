@@ -1,172 +1,117 @@
 
 "use client";
 
-import { Suspense, useMemo } from "react";
-import { Canvas } from "@react-three/fiber";
-import { Html, OrbitControls, useGLTF } from "@react-three/drei";
+import { LabCanvas, Asset } from "@/components/LabCanvas";
 import * as THREE from "three";
 
-const MODEL_PATH = "/models/cozy-science-lab/";
-
-type AssetProps = {
-  file: string;
-  position: [number, number, number];
-  fit: number;
-  rotation?: [number, number, number];
-};
-
-function Asset({
-  file,
-  position,
-  fit,
-  rotation = [0, 0, 0],
-}: AssetProps) {
-  const { scene } = useGLTF(`${MODEL_PATH}${file}`);
-
-  const model = useMemo(() => {
-    const clone = scene.clone(true);
-    const bounds = new THREE.Box3().setFromObject(clone);
-    const size = bounds.getSize(new THREE.Vector3());
-    const center = bounds.getCenter(new THREE.Vector3());
-
-    const maxDimension = Math.max(size.x, size.y, size.z);
-    const scale = fit / (maxDimension || 1);
-
-    clone.scale.setScalar(scale);
-    clone.position.set(
-      -center.x * scale,
-      -bounds.min.y * scale,
-      -center.z * scale
-    );
-
-    return clone;
-  }, [scene, fit]);
-
-  return (
-    <primitive
-      object={model}
-      position={position}
-      rotation={rotation}
-    />
-  );
-}
-
-function Room() {
+function PhysicsRoom() {
   return (
     <group>
-      {/* Floor */}
+      {/* Industrial concrete floor */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, -0.12, 0]}
         receiveShadow
       >
-        <planeGeometry args={[15, 12]} />
-        <meshStandardMaterial color="#b8aa91" roughness={0.82} />
+        <planeGeometry args={[18, 14]} />
+        <meshStandardMaterial color="#3d3d3d" roughness={0.9} metalness={0.2} />
       </mesh>
 
-      {/* Floor border */}
-      <mesh position={[0, -0.04, -5.8]}>
-        <boxGeometry args={[15, 0.18, 0.3]} />
-        <meshStandardMaterial color="#665b50" />
+      {/* Floor trim */}
+      <mesh position={[0, -0.04, -6.6]}>
+        <boxGeometry args={[18, 0.2, 0.4]} />
+        <meshStandardMaterial color="#1a1a1a" />
       </mesh>
 
-      {/* Back wall */}
-      <mesh position={[0, 3.2, -5.9]} receiveShadow>
-        <boxGeometry args={[15, 6.5, 0.25]} />
-        <meshStandardMaterial color="#d8dfd7" roughness={0.9} />
+      {/* Dark metal back wall */}
+      <mesh position={[0, 3.4, -6.7]} receiveShadow>
+        <boxGeometry args={[18, 7, 0.3]} />
+        <meshStandardMaterial color="#2a2a2a" roughness={0.85} metalness={0.4} />
       </mesh>
 
       {/* Left wall */}
-      <mesh position={[-7.45, 3.2, 0]}>
-        <boxGeometry args={[0.25, 6.5, 12]} />
-        <meshStandardMaterial color="#c5d0c9" />
+      <mesh position={[-8.9, 3.4, 0]}>
+        <boxGeometry args={[0.3, 7, 14]} />
+        <meshStandardMaterial color="#333333" roughness={0.9} metalness={0.3} />
       </mesh>
 
       {/* Right wall */}
-      <mesh position={[7.45, 3.2, 0]}>
-        <boxGeometry args={[0.25, 6.5, 12]} />
-        <meshStandardMaterial color="#c5d0c9" />
+      <mesh position={[8.9, 3.4, 0]}>
+        <boxGeometry args={[0.3, 7, 14]} />
+        <meshStandardMaterial color="#333333" roughness={0.9} metalness={0.3} />
       </mesh>
 
-      {/* Ceiling beams */}
-      {[-5, -2, 1, 4].map((z) => (
-        <mesh key={z} position={[0, 6.35, z]}>
-          <boxGeometry args={[14.7, 0.15, 0.16]} />
-          <meshStandardMaterial color="#8b938b" />
+      {/* Exposed ceiling beams - industrial */}
+      {[-6, -2, 2, 6].map((z) => (
+        <mesh key={z} position={[0, 6.6, z]}>
+          <boxGeometry args={[17.7, 0.25, 0.25]} />
+          <meshStandardMaterial color="#1a1a1a" roughness={0.95} />
         </mesh>
       ))}
 
-      {/* Windows on the back wall */}
-      {[-4.7, -1.6, 1.6, 4.7].map((x) => (
-        <group key={x} position={[x, 3.8, -5.72]}>
+      {/* Windows - industrial steel frame */}
+      {[-4.5, -1.5, 1.5, 4.5].map((x) => (
+        <group key={x} position={[x, 4.0, -6.55]}>
           <mesh>
-            <boxGeometry args={[2.35, 2.2, 0.08]} />
-            <meshStandardMaterial
-              color="#8dc7d6"
-              roughness={0.2}
-              metalness={0.15}
-            />
+            <boxGeometry args={[2.6, 2.4, 0.1]} />
+            <meshStandardMaterial color="#1a1a1a" roughness={0.9} />
           </mesh>
-
-          <mesh position={[0, 0, -0.08]}>
-            <boxGeometry args={[2.5, 2.35, 0.12]} />
-            <meshStandardMaterial color="#f0eee4" />
+          <mesh position={[0, 0, -0.1]}>
+            <boxGeometry args={[2.8, 2.6, 0.15]} />
+            <meshStandardMaterial color="#4a5a6a" roughness={0.1} metalness={0.9} />
           </mesh>
-
-          <mesh position={[0, 0, 0.07]}>
-            <boxGeometry args={[0.07, 2.2, 0.04]} />
-            <meshStandardMaterial color="#e7e2d6" />
+          <mesh position={[0, 0, 0.08]}>
+            <boxGeometry args={[0.08, 2.4, 0.05]} />
+            <meshStandardMaterial color="#1a1a1a" />
           </mesh>
-
-          <mesh position={[0, 0, 0.07]}>
-            <boxGeometry args={[2.35, 0.07, 0.04]} />
-            <meshStandardMaterial color="#e7e2d6" />
+          <mesh position={[0, 0, 0.08]}>
+            <boxGeometry args={[2.6, 0.08, 0.05]} />
+            <meshStandardMaterial color="#1a1a1a" />
           </mesh>
         </group>
       ))}
 
-      {/* Main experiment display board */}
-      <mesh position={[0, 2.5, -5.68]}>
-        <boxGeometry args={[3.5, 1.25, 0.12]} />
-        <meshStandardMaterial color="#244d49" roughness={0.8} />
+      {/* Main experiment display board - dark metal */}
+      <mesh position={[0, 2.6, -6.58]}>
+        <boxGeometry args={[4.0, 1.4, 0.15]} />
+        <meshStandardMaterial color="#1a2a3a" roughness={0.7} metalness={0.5} />
       </mesh>
 
-      {/* Display board frame */}
-      <mesh position={[0, 2.5, -5.76]}>
-        <boxGeometry args={[3.62, 1.34, 0.06]} />
-        <meshStandardMaterial color="#795b3e" />
+      <mesh position={[0, 2.6, -6.68]}>
+        <boxGeometry args={[4.15, 1.52, 0.08]} />
+        <meshStandardMaterial color="#0d0d0d" />
       </mesh>
 
-      {/* Ceiling lights */}
-      {[-4, 0, 4].map((x) => (
-        <group key={x} position={[x, 6.05, 0]}>
+      {/* Harsh industrial ceiling lights */}
+      {[-5, 0, 5].map((x) => (
+        <group key={x} position={[x, 6.3, 0]}>
           <mesh>
-            <boxGeometry args={[2, 0.08, 0.8]} />
+            <boxGeometry args={[2.4, 0.12, 1.0]} />
             <meshStandardMaterial
-              color="#fff4d6"
-              emissive="#fff0c2"
-              emissiveIntensity={0.65}
+              color="#1a1a1a"
+              roughness={0.9}
+              metalness={0.8}
             />
           </mesh>
           <pointLight
-            position={[0, -0.3, 0]}
-            intensity={65}
-            distance={9}
-            color="#fff0d5"
+            position={[0, -0.4, 0]}
+            intensity={80}
+            distance={12}
+            color="#e8f4fd"
           />
         </group>
       ))}
 
-      {/* Wall-mounted shelves */}
-      {[-5.7, 5.7].map((x) => (
-        <group key={x} position={[x, 2.1, -5.55]}>
+      {/* Wall-mounted equipment shelves */}
+      {[-6.2, 6.2].map((x) => (
+        <group key={x} position={[x, 2.2, -6.4]}>
           <mesh>
-            <boxGeometry args={[1.7, 0.12, 0.55]} />
-            <meshStandardMaterial color="#806347" />
+            <boxGeometry args={[2.0, 0.14, 0.65]} />
+            <meshStandardMaterial color="#2a2a2a" roughness={0.9} metalness={0.4} />
           </mesh>
-          <mesh position={[0, 0.55, -0.18]}>
-            <boxGeometry args={[1.7, 0.08, 0.12]} />
-            <meshStandardMaterial color="#806347" />
+          <mesh position={[0, 0.6, -0.22]}>
+            <boxGeometry args={[2.0, 0.1, 0.14]} />
+            <meshStandardMaterial color="#1a1a1a" roughness={0.95} />
           </mesh>
         </group>
       ))}
@@ -174,199 +119,118 @@ function Room() {
   );
 }
 
-function Benches() {
+function PhysicsBenches() {
   return (
     <group>
-      {/* Main experiment bench */}
+      {/* Central heavy experiment bench */}
       <Asset
         file="lab-bench.glb"
         position={[0, 0, 0.1]}
-        fit={2.5}
+        fit={2.8}
       />
 
-      {/* Left bench */}
+      {/* Left workbench */}
       <Asset
         file="lab-bench.glb"
-        position={[-4.1, 0, -1.6]}
-        fit={2.5}
+        position={[-4.6, 0, -1.8]}
+        fit={2.8}
         rotation={[0, Math.PI / 2, 0]}
       />
 
-      {/* Right bench */}
+      {/* Right workbench */}
       <Asset
         file="lab-bench.glb"
-        position={[4.1, 0, -1.6]}
-        fit={2.5}
+        position={[4.6, 0, -1.8]}
+        fit={2.8}
         rotation={[0, -Math.PI / 2, 0]}
       />
     </group>
   );
 }
 
-function Equipment() {
+function PhysicsEquipment() {
   return (
     <group>
       {/* Central pendulum station */}
       <Asset
         file="pendulum.glb"
         position={[0, 0.95, 0.1]}
-        fit={1.15}
+        fit={1.2}
       />
 
       <Asset
         file="retort-stand.glb"
-        position={[-1.05, 0.95, 0.15]}
-        fit={0.8}
+        position={[-1.2, 0.95, 0.15]}
+        fit={0.9}
       />
 
-      {/* Left experiment bench */}
+      {/* Left bench - motion & optics */}
       <Asset
         file="newtons-cradle.glb"
-        position={[-4.1, 0.95, -1.6]}
-        fit={0.9}
+        position={[-4.6, 0.95, -1.8]}
+        fit={1.0}
       />
 
       <Asset
         file="glass-prism.glb"
-        position={[-3.65, 0.95, -1.1]}
-        fit={0.48}
+        position={[-4.15, 0.95, -1.3]}
+        fit={0.55}
       />
 
       <Asset
         file="beaker.glb"
-        position={[-4.5, 0.95, -1.1]}
-        fit={0.48}
+        position={[-5.05, 0.95, -1.3]}
+        fit={0.55}
       />
 
-      {/* Right experiment bench */}
+      {/* Right bench - electricity & energy */}
       <Asset
         file="tesla-coil.glb"
-        position={[4.1, 0.95, -1.6]}
-        fit={1.0}
+        position={[4.6, 0.95, -1.8]}
+        fit={1.1}
       />
 
       <Asset
         file="van-de-graaff-generator.glb"
-        position={[4.5, 0.95, -0.8]}
-        fit={1.0}
-      />
-
-      {/* Chemistry equipment */}
-      <Asset
-        file="bunsen-burner.glb"
-        position={[3.5, 0.95, -1.1]}
-        fit={0.55}
+        position={[5.0, 0.95, -1.0]}
+        fit={1.1}
       />
 
       <Asset
-        file="erlenmeyer-flask.glb"
-        position={[4.8, 0.95, -1.15]}
-        fit={0.48}
+        file="gravity-well.glb"
+        position={[3.6, 0.95, -2.2]}
+        fit={1.2}
       />
 
-      <Asset
-        file="graduated-cylinder.glb"
-        position={[3.75, 0.95, -2.1]}
-        fit={0.55}
-      />
-
-      {/* Educational display models */}
+      {/* Upper shelf - atomic & molecular physics */}
       <Asset
         file="atom-model.glb"
-        position={[-5.7, 2.25, -5.25]}
-        fit={0.75}
+        position={[-6.2, 2.35, -6.0]}
+        fit={0.85}
       />
 
       <Asset
-        file="water-molecule.glb"
-        position={[5.7, 2.25, -5.25]}
-        fit={0.65}
+        file="bohr-model.glb"
+        position={[6.2, 2.35, -6.0]}
+        fit={0.85}
       />
     </group>
   );
 }
 
-function LabScene() {
-  return (
-    <>
-      <color attach="background" args={["#9fb6bd"]} />
-      <fog attach="fog" args={["#9fb6bd", 17, 32]} />
-
-      <ambientLight intensity={1.5} />
-
-      <directionalLight
-        position={[-5, 9, 6]}
-        intensity={2.1}
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-      />
-
-      <directionalLight
-        position={[5, 7, -4]}
-        intensity={1.0}
-        color="#d5eaff"
-      />
-
-      <Room />
-      <Benches />
-
-      <Suspense
-        fallback={
-          <Html center>
-            <div className="rounded-lg bg-[#161616] px-5 py-3 text-[#f7f6f0]">
-              Loading laboratory equipment...
-            </div>
-          </Html>
-        }
-      >
-        <Equipment />
-      </Suspense>
-    </>
-  );
-}
-
 export default function PhysicsLab() {
   return (
-    <div className="relative h-full min-h-[420px] w-full overflow-hidden bg-[#9fb6bd]">
-      <div className="pointer-events-none absolute left-5 top-5 z-10">
-        <div className="rounded-xl border border-[#161616] bg-[#161616] px-4 py-3 text-[#f7f6f0] shadow-xl">
-          <p className="text-xs font-semibold tracking-[0.2em] text-[#c8ff2e]">
-            PRITHVI LAB
-          </p>
-          <p className="mt-1 text-lg font-bold">Physics Laboratory</p>
-          <p className="text-xs text-slate-300">
-            Interactive 3D Environment
-          </p>
-        </div>
-      </div>
-
-      <div className="pointer-events-none absolute bottom-5 left-5 z-10 rounded-lg bg-[#161616]/90 px-4 py-2 text-xs text-[#f7f6f0]">
-        Drag: Rotate · Scroll: Zoom · Right-click: Pan
-      </div>
-
-      <Canvas
-        shadows
-        dpr={[1, 1.5]}
-        camera={{
-          position: [10, 8, 13],
-          fov: 48,
-          near: 0.1,
-          far: 100,
-        }}
+    <div className="relative h-full w-full overflow-hidden bg-[#1a1a1a]">
+      <LabCanvas
+        backgroundColor="#2a2a2a"
+        fogColor="#2a2a2a"
+        cameraPosition={[11, 9, 14]}
+        ambientIntensity={1.2}
       >
-        <LabScene />
-
-        <OrbitControls
-          makeDefault
-          target={[0, 1.1, -0.5]}
-          enableDamping
-          dampingFactor={0.06}
-          minDistance={4}
-          maxDistance={24}
-          maxPolarAngle={Math.PI / 2.05}
-        />
-      </Canvas>
+        <PhysicsRoom />
+        <PhysicsBenches />
+        <PhysicsEquipment />
+      </LabCanvas>
     </div>
   );
 }

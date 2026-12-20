@@ -1,9 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Wordmark } from "@/components/landing/Header";
 import { PendulumWorkbench, type PendulumObservation } from "@/components/pendulum/PendulumWorkbench";
+import {
+  addTrialAuthed,
+  getStudentToken,
+  getStudentActorId,
+  setStudentActorId,
+  ApiError,
+} from "@/lib/api";
+import { syncStudentProfile } from "@/lib/student/student-api";
+import {
+  enqueueOp,
+  listPendingOps,
+  type TrialPayload,
+} from "@/features/offline/offline";
+import { flushPendingOps } from "@/features/offline/sync";
 
 /**
  * PRITHVI LAB — Simple Pendulum laboratory.
@@ -16,16 +30,22 @@ import { PendulumWorkbench, type PendulumObservation } from "@/components/pendul
  * the shared <PendulumWorkbench /> component so the lab page and the
  * investigation workspace always render the same apparatus.
  *
- * Evidence flows into the local notebook (persisted to localStorage);
- * CSV export + g-estimate check are computed in-browser. No fabricated
- * network activity is implied anywhere in the UI.
+ * Evidence flows into the local notebook. When a student is signed in and has
+ * associated the notebook with a backend experiment, each observation is also
+ * submitted to the real backend (POST /api/v1/experiments/{id}/trials).
+ * Observations that cannot reach the server are queued in IndexedDB and
+ * synchronised when connectivity returns; they are never presented as
+ * server-saved until the backend acknowledges them.
  */
 
 interface Observation extends PendulumObservation {
   id: string;
+  saveStatus: "local" | "pending" | "saved" | "failed";
+  trialNumber?: number;
+  lastError?: string;
 }
 
-const STORAGE_KEY = "prithvix-pendulum-notebook-v1";
+const STORAGE_KEY = "prithvix-pendulum-notebook-v2";
 
 const steps = [
   {
@@ -106,55 +126,372 @@ function fitLine(points: Observation[]) {
   return { m, b, r2, g };
 }
 
+/* ------------------------------------------------------------------ */
+/* Local notebook persistence                                         */
+/* ------------------------------------------------------------------ */
+
+function loadObservations(): Observation[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as Observation[];
+    return parsed.map((o) => ({
+      ...o,
+      saveStatus: o.saveStatus ?? "local",
+      trialNumber: o.trialNumber ?? undefined,
+      lastError: o.lastError ?? undefined,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+function saveObservations(observations: Observation[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(observations));
+  } catch {
+    // Quota exceeded or storage unavailable. Observations remain in React
+    // state but will be lost on refresh. Surface this so the user knows.
+    // eslint-disable-next-line no-console
+    console.warn(
+      "PRITHVI LAB: localStorage write failed (quota exceeded). Unsaved observations may be lost on refresh."
+    );
+  }
+}
+
+function trialCounterKey(experimentId: string) {
+  return `prithvix-pendulum-trial-next-${experimentId}`;
+}
+
+function getAndIncrementTrialNumber(experimentId: string): number {
+  if (typeof window === "undefined") return 1;
+  const key = trialCounterKey(experimentId);
+  try {
+    const raw = window.localStorage.getItem(key);
+    const current = raw ? Number.parseInt(raw, 10) : 1;
+    const next = Number.isFinite(current) ? current : 1;
+    window.localStorage.setItem(key, String(next + 1));
+    return next;
+  } catch {
+    return 1;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Online / offline                                                   */
+/* ------------------------------------------------------------------ */
+
+function readOnline(): boolean {
+  return typeof navigator !== "undefined" ? navigator.onLine : true;
+}
+
 export default function PendulumLab() {
-  const [observations, setObservations] = useState<Observation[]>([]);
+  const [observations, setObservationsRaw] = useState<Observation[]>(() =>
+    loadObservations()
+  );
   const [gGuess, setGGuess] = useState("");
   const [gVerdict, setGVerdict] = useState<"idle" | "ok" | "bad">("idle");
   const [quizState, setQuizState] = useState<Record<number, { pick: number }>>({});
-  const [syncNote] = useState("Virtual workbench · observations saved locally in this browser");
+  const [syncNote, setSyncNote] = useState(
+    "Virtual workbench · observations saved locally in this browser"
+  );
 
-  // Load notebook from localStorage
-  useEffect(() => {
+  // Backend persistence state
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [experimentId, setExperimentId] = useState("");
+  const [studentActorId, setStudentActorIdState] = useState<string | null>(
+    () => getStudentActorId(),
+  );
+  const [online, setOnline] = useState<boolean>(() => readOnline());
+  const [syncing, setSyncing] = useState(false);
+
+  const setObservations = useCallback(
+    (updater: (prev: Observation[]) => Observation[]) => {
+      setObservationsRaw((prev) => {
+        const next = updater(prev);
+        saveObservations(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  /* ------------------------------------------------------------------ */
+  /* Backend trial submission                                           */
+  /* ------------------------------------------------------------------ */
+
+  const shouldSyncToBackend = isAuthenticated && experimentId.trim().length > 0;
+
+  const queueTrial = useCallback(
+    async (entry: Observation) => {
+      if (!experimentId.trim() || entry.trialNumber == null) return;
+      const payload: TrialPayload = {
+        trial_number: entry.trialNumber,
+        oscillations_count: 20,
+        measured_time_s: entry.timeS,
+        observation_note: "PendulumLab virtual observation.",
+      };
+      try {
+        await enqueueOp({
+          entity_type: "trial",
+          attempt_id: experimentId,
+          actor_id: studentActorId ?? null,
+          payload,
+        });
+        setObservations((prev) =>
+          prev.map((o) =>
+            o.id === entry.id ? { ...o, saveStatus: "pending" } : o
+          )
+        );
+      } catch {
+        // IndexedDB write failed (quota exceeded or unavailable). Mark as
+        // failed so the user knows the observation was not safely queued.
+        setObservations((prev) =>
+          prev.map((o) =>
+            o.id === entry.id
+              ? { ...o, saveStatus: "failed", lastError: "Storage unavailable" }
+              : o
+          )
+        );
+      }
+    },
+    [experimentId, studentActorId, setObservations]
+  );
+
+  const submitTrial = useCallback(
+    async (entry: Observation) => {
+      if (!experimentId.trim() || entry.trialNumber == null) return;
+      const token = getStudentToken();
+      if (!token) return;
+
+      setObservations((prev) =>
+        prev.map((o) =>
+          o.id === entry.id ? { ...o, saveStatus: "pending" } : o
+        )
+      );
+
+      try {
+        await addTrialAuthed(
+          experimentId,
+          {
+            oscillations_count: 20,
+            measured_time_s: entry.timeS,
+            trial_number: entry.trialNumber,
+            observation_note: "PendulumLab virtual observation.",
+          },
+          token
+        );
+        setObservations((prev) =>
+          prev.map((o) =>
+            o.id === entry.id
+              ? { ...o, saveStatus: "saved", lastError: undefined }
+              : o
+          )
+        );
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 409) {
+          // Duplicate trial number: a previous submission already recorded it.
+          setObservations((prev) =>
+            prev.map((o) =>
+              o.id === entry.id ? { ...o, saveStatus: "saved" } : o
+            )
+          );
+          return;
+        }
+        const message =
+          error instanceof Error ? error.message : "Submission failed.";
+        setObservations((prev) =>
+          prev.map((o) =>
+            o.id === entry.id
+              ? { ...o, saveStatus: "failed", lastError: message }
+              : o
+          )
+        );
+        // Preserve for retry: queue in IndexedDB.
+        await queueTrial(entry);
+      }
+    },
+    [experimentId, queueTrial, setObservations]
+  );
+
+  const reconcilePendingStatuses = useCallback(async () => {
+    if (!experimentId.trim()) return;
+    const actorId = studentActorId ?? getStudentActorId();
+    const pending = await listPendingOps(experimentId, actorId ?? undefined);
+    const pendingTrialNumbers = new Set(
+      pending
+        .filter(
+          (op) =>
+            op.entity_type === "trial" && op.sync_status !== "synced"
+        )
+        .map((op) => (op.payload as TrialPayload).trial_number)
+    );
+    setObservations((prev) =>
+      prev.map((o) => {
+        if (o.trialNumber == null) return o;
+        if (o.saveStatus === "saved" || o.saveStatus === "local") return o;
+        if (pendingTrialNumbers.has(o.trialNumber)) {
+          const op = pending.find(
+            (p) => (p.payload as TrialPayload).trial_number === o.trialNumber
+          );
+          return {
+            ...o,
+            saveStatus: op?.sync_status === "failed" ? "failed" : "pending",
+            lastError: op?.last_error ?? undefined,
+          };
+        }
+        return { ...o, saveStatus: "saved" };
+      })
+    );
+  }, [experimentId, studentActorId, setObservations]);
+
+  const syncPending = useCallback(async () => {
+    if (!isAuthenticated || !experimentId.trim()) return;
+    const token = getStudentToken();
+    if (!token) return;
+    const actorId = studentActorId ?? getStudentActorId();
+    if (!actorId) return;
+    setSyncing(true);
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setObservations(JSON.parse(raw) as Observation[]);
+      await flushPendingOps(experimentId, token, actorId);
+      await reconcilePendingStatuses();
     } catch {
-      /* ignore */
+      // Failures are preserved in IndexedDB; statuses refresh on next attempt.
+    } finally {
+      setSyncing(false);
     }
+  }, [isAuthenticated, experimentId, studentActorId, reconcilePendingStatuses]);
+
+  /* ------------------------------------------------------------------ */
+  /* Authentication                                                     */
+  /* ------------------------------------------------------------------ */
+
+  // Student authentication: link the verified Supabase identity to a local
+  // actor record via POST /api/v1/student/auth/sync.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const token = getStudentToken();
+      if (!token) {
+        setIsAuthenticated(false);
+        setAuthChecked(true);
+        setStudentActorIdState(null);
+        return;
+      }
+      try {
+        const profile = await syncStudentProfile();
+        if (!cancelled) {
+          setIsAuthenticated(true);
+          setStudentActorId(profile.actor_id);
+          setStudentActorIdState(profile.actor_id);
+          // Resume any pending observations for this student after auth
+          // restoration, without waiting for an online event.
+          void syncPending();
+        }
+      } catch {
+        // Sync failed (e.g. token not accepted). Fall back to local-only.
+        if (!cancelled) {
+          setIsAuthenticated(false);
+          setStudentActorIdState(null);
+        }
+      } finally {
+        if (!cancelled) setAuthChecked(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(observations));
-    } catch {
-      /* ignore quota */
-    }
-  }, [observations]);
+  /* ------------------------------------------------------------------ */
+  /* Online / offline                                                   */
+  /* ------------------------------------------------------------------ */
 
-  const recordObservation = useCallback((observation: PendulumObservation) => {
-    setObservations((prev) => [
-      ...prev,
-      {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+  // Subscribes to connectivity changes and re-syncs pending observations
+  // when the browser comes back online.
+  useEffect(() => {
+    const onOnline = () => {
+      setOnline(true);
+      void syncPending();
+    };
+    const onOffline = () => setOnline(false);
+    if (typeof window !== "undefined") {
+      window.addEventListener("online", onOnline);
+      window.addEventListener("offline", onOffline);
+    }
+    return () => {
+      if (typeof window !== "undefined") {
+        window.removeEventListener("online", onOnline);
+        window.removeEventListener("offline", onOffline);
+      }
+    };
+  }, [syncPending]);
+
+  const recordObservation = useCallback(
+    (observation: PendulumObservation) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      let trialNumber: number | undefined;
+      if (shouldSyncToBackend) {
+        trialNumber = getAndIncrementTrialNumber(experimentId);
+      }
+      const entry: Observation = {
+        id,
         ...observation,
-      },
-    ]);
-  }, []);
+        saveStatus: shouldSyncToBackend ? "pending" : "local",
+        trialNumber,
+      };
+      setObservations((prev) => [...prev, entry]);
+
+      if (shouldSyncToBackend) {
+        if (online === true) {
+          void submitTrial(entry);
+        } else {
+          void queueTrial(entry);
+        }
+      }
+    },
+    [shouldSyncToBackend, experimentId, online, submitTrial, queueTrial, setObservations]
+  );
 
   const removeObservation = useCallback((id: string) => {
     setObservations((prev) => prev.filter((o) => o.id !== id));
-  }, []);
+  }, [setObservations]);
 
-  const clearNotebook = useCallback(() => {
-    setObservations([]);
-  }, []);
+  const clearNotebook = useCallback(async () => {
+    if (!experimentId.trim()) {
+      setObservations(() => []);
+      return;
+    }
+    const actorId = studentActorId ?? getStudentActorId();
+    const pending = await listPendingOps(experimentId, actorId ?? undefined);
+    const unsynced = pending.filter(
+      (op) => op.sync_status !== "synced"
+    );
+    if (unsynced.length > 0) {
+      // eslint-disable-next-line no-alert
+      if (
+        !window.confirm(
+          `You have ${unsynced.length} unsynchronized observation(s). Clearing the notebook will discard them. Continue?`
+        )
+      ) {
+        return;
+      }
+    }
+    setObservations(() => []);
+  }, [experimentId, studentActorId]);
 
   const exportCsv = useCallback(() => {
-    const header = "Pendulum length L (m),Time for 20 oscillations (s),Period T (s),Period squared T^2 (s^2)";
+    const header =
+      "Pendulum length L (m),Time for 20 oscillations (s),Period T (s),Period squared T^2 (s^2),Save status";
     const rows = observations.map((o) =>
-      [o.lengthM.toFixed(4), o.timeS.toFixed(4), o.periodS.toFixed(6), o.periodSquared.toFixed(6)].join(","),
+      [o.lengthM.toFixed(4), o.timeS.toFixed(4), o.periodS.toFixed(6), o.periodSquared.toFixed(6), o.saveStatus].join(",")
     );
-    const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([[header, ...rows].join("\n")], {
+      type: "text/csv;charset=utf-8",
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -171,8 +508,20 @@ export default function PendulumLab() {
       setGVerdict("bad");
       return;
     }
-    setGVerdict(Math.abs(guess - 9.81) < 1.5 || (fit !== null && Math.abs(guess - fit.g) < 2) ? "ok" : "bad");
+    setGVerdict(
+      Math.abs(guess - 9.81) < 1.5 || (fit !== null && Math.abs(guess - fit.g) < 2)
+        ? "ok"
+        : "bad"
+    );
   };
+
+  const statusLabel = useMemo(() => {
+    if (!authChecked) return "Checking identity…";
+    if (!isAuthenticated) return "Local notebook — sign in to save to the backend.";
+    if (!experimentId.trim()) return "Signed in — enter an experiment ID to sync observations.";
+    if (online === false) return "Offline — observations queued for sync.";
+    return "Connected to backend.";
+  }, [authChecked, isAuthenticated, experimentId, online]);
 
   return (
     <div className="pendulum-lab">
@@ -192,7 +541,9 @@ export default function PendulumLab() {
 
       {/* Hero */}
       <section className="pl-hero">
-        <p className="pl-kicker" style={{ marginBottom: 8 }}>Experiment 02 · Physics laboratory</p>
+        <p className="pl-kicker" style={{ marginBottom: 8 }}>
+          Experiment 02 · Physics laboratory
+        </p>
         <h1>Acceleration due to gravity with a simple pendulum</h1>
         <p>
           Determine gravitational acceleration from the gradient of a graph of
@@ -246,17 +597,78 @@ export default function PendulumLab() {
       <section className="pl-section" id="notebook" aria-labelledby="pl-notebook-title">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 16, flexWrap: "wrap" }}>
           <div>
-            <p className="pl-section-kicker">Your notebook · {observations.length} observation{observations.length === 1 ? "" : "s"}</p>
+            <p className="pl-section-kicker">
+              Your notebook · {observations.length} observation{observations.length === 1 ? "" : "s"}
+            </p>
             <h2 id="pl-notebook-title" className="pl-section-title">Turn measurements into a result.</h2>
           </div>
-          <span className="pl-rail-note" style={{ color: "var(--muted)" }}>{syncNote}</span>
+          <span className="pl-rail-note" style={{ color: "var(--muted)" }}>
+            {syncNote}
+          </span>
         </div>
+
+        {isAuthenticated ? (
+          <div className="pl-experiment-link" style={{ margin: "8px 0 10px 0", padding: "10px 14px", borderRadius: 8, background: "#f4f7f5", border: "1px solid #e3ead7", fontSize: 12.5 }}>
+            <label style={{ display: "block", marginBottom: 4, color: "var(--muted)", fontWeight: 600, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+              Backend experiment
+            </label>
+            <input
+              id="experiment-id"
+              className="pl-field-input"
+              style={{ width: 260, padding: "6px 10px", fontSize: 13, borderRadius: 6, border: "1px solid #c9d4c0" }}
+              placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000"
+              value={experimentId}
+              onChange={(event) => setExperimentId(event.target.value.trim())}
+            />
+            <button
+              className="pl-btn-primary"
+              style={{ marginTop: 6, fontSize: 12.5, padding: "6px 14px" }}
+              onClick={() => {
+                void reconcilePendingStatuses();
+                setSyncNote("Experiment linked · new observations sync to the backend.");
+              }}
+              disabled={!experimentId.trim()}
+            >
+              Link experiment
+            </button>
+            {syncing && <span style={{ marginLeft: 8, fontSize: 11, color: "var(--muted)" }}>synchronising…</span>}
+          </div>
+        ) : (
+          <div className="pl-experiment-link" style={{ margin: "8px 0 10px 0", padding: "10px 14px", borderRadius: 8, background: "#fdf6f0", border: "1px solid #eadfc8", fontSize: 12.5 }}>
+            <span style={{ color: "var(--muted)", fontWeight: 600, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+              Local-only notebook
+            </span>
+            <p style={{ margin: "4px 0 0", fontSize: 12.5 }}>
+              Sign in to your student account to link this notebook to a backend
+              experiment and persist observations to the database. Until then,
+              readings live only in this browser.
+            </p>
+          </div>
+        )}
+
+        <div className="pl-rail-note" style={{ margin: "6px 0 2px 0", fontSize: 11, color: "var(--muted)" }}>
+          {statusLabel}{syncing ? " · syncing pending observations…" : ""}
+        </div>
+
+        <button
+          className="pl-btn-outline"
+          style={{ margin: "4px 0 8px 0", fontSize: 12, padding: "6px 14px" }}
+          onClick={() => void syncPending()}
+          disabled={!isAuthenticated || !experimentId.trim() || syncing || online === false}
+        >
+          {syncing ? "Syncing…" : "Sync pending observations"}
+        </button>
 
         <div className="pl-notebook-grid">
           <div className="pl-chart-card">
             <div className="pl-chart-title">Measured observations and fitted graph</div>
             <T2Chart observations={observations} />
-            <p style={{ color: "var(--muted)", fontSize: 11, margin: "10px 0 0" }}>Points are your observations. The fit uses SI x and y values before display scaling.</p>
+            <p style={{ color: "var(--muted)", fontSize: 11, margin: "10px 0 0" }}>
+              Points are your observations. The fit uses SI x and y values before display scaling.
+              {isAuthenticated && experimentId.trim().length > 0
+                ? "Observations marked saved are persisted to the backend database."
+                : "Observations live in this browser until linked to a backend experiment."}
+            </p>
           </div>
           <div className="pl-fit-card">
             <div className="pl-chart-title">Linear fit · y = mx + b</div>
@@ -280,11 +692,19 @@ export default function PendulumLab() {
         <div className="pl-table-wrap">
           <table className="pl-table">
             <thead>
-              <tr><th>#</th><th>Pendulum length L (m)</th><th>Time for 20 oscillations (s)</th><th>Length L (m)</th><th>Period squared T² (s²)</th><th>Remove</th></tr>
+              <tr>
+                <th>#</th>
+                <th>Pendulum length L (m)</th>
+                <th>Time for 20 oscillations (s)</th>
+                <th>Length L (m)</th>
+                <th>Period squared T² (s²)</th>
+                <th>Backend</th>
+                <th>Remove</th>
+              </tr>
             </thead>
             <tbody>
               {observations.length === 0 ? (
-                <tr><td colSpan={6} className="pl-empty-row">No readings yet. Run a virtual timing and record it.</td></tr>
+                <tr><td colSpan={7} className="pl-empty-row">No readings yet. Run a virtual timing and record it.</td></tr>
               ) : observations.map((o, index) => (
                 <tr key={o.id}>
                   <td>{index + 1}</td>
@@ -292,6 +712,44 @@ export default function PendulumLab() {
                   <td>{o.timeS.toFixed(2)}</td>
                   <td>{o.lengthM.toFixed(4)}</td>
                   <td>{o.periodSquared.toFixed(4)}</td>
+                  <td>
+                    <span
+                      style={{
+                        fontSize: 10.5,
+                        padding: "1px 6px",
+                        borderRadius: 6,
+                        border: "1px solid",
+                        color:
+                          o.saveStatus === "saved"
+                            ? "#1f6f3b"
+                            : o.saveStatus === "pending"
+                            ? "#8a6d00"
+                            : o.saveStatus === "failed"
+                            ? "#a33a3a"
+                            : "#6b7280",
+                        borderColor:
+                          o.saveStatus === "saved"
+                            ? "#b7e4c7"
+                            : o.saveStatus === "pending"
+                            ? "#e9d99a"
+                            : o.saveStatus === "failed"
+                            ? "#e3b7b7"
+                            : "#cbd2c9",
+                        backgroundColor:
+                          o.saveStatus === "saved"
+                            ? "#eef7e9"
+                            : o.saveStatus === "pending"
+                            ? "#fdf3d9"
+                            : o.saveStatus === "failed"
+                            ? "#fbeaea"
+                            : "#f2f4f1",
+                        textTransform: "capitalize",
+                      }}
+                      title={o.saveStatus === "failed" ? o.lastError : o.saveStatus}
+                    >
+                      {o.saveStatus}
+                    </span>
+                  </td>
                   <td><button className="pl-link-trash" onClick={() => removeObservation(o.id)} aria-label="Remove observation">Remove</button></td>
                 </tr>
               ))}

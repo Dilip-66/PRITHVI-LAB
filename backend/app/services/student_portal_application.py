@@ -42,6 +42,20 @@ EXPERIMENT_CATALOG: tuple[dict, ...] = (
         "status": "live",
     },
     {
+        "id": "micrometer",
+        "title": "Micrometer Screw Gauge",
+        "subject": "physics",
+        "grade": 9,
+        "topic": "Measurement",
+        "description": "Read the sleeve and thimble, determine pitch and least count, correct for zero error and compare repeated readings of a thin specimen.",
+        "learning_objective": "Measure a small dimension with a micrometer and express its uncertainty.",
+        "duration_minutes": 40,
+        "apparatus": ["Micrometer screw gauge", "Calibrated gauge blocks", "Lens paper", "Specimen sheet"],
+        "route": "/labzones/physics/vernier",
+        "theory_route": "/labzones/physics/vernier#method",
+        "status": "live",
+    },
+    {
         "id": "solution-calorimetry-neutralization",
         "title": "Enthalpy of Neutralization",
         "subject": "chemistry",
@@ -204,6 +218,15 @@ def _attempt_summary(experiment, review):
     if status == "reviewed":
         return {"status": "completed", "progress_percent": 100}
     if status == "in_progress":
+        if experiment.experiment_type.is_measurement:
+            progress = 40
+            if experiment.measurement_prediction is not None:
+                progress = 55
+            if experiment.measurement_readings:
+                progress = 75
+            if experiment.explanation:
+                progress = 90
+            return {"status": "in_progress", "progress_percent": progress}
         prediction = 40
         if experiment.prediction is not None:
             prediction = 55

@@ -1058,3 +1058,151 @@ class PostgresInvestigationRepository:
             "completed_investigations",
         )
         return {key: int(value or 0) for key, value in zip(keys, row)}
+
+    # ------------------------------------------------------------ #
+    # Teacher invitations
+    # ------------------------------------------------------------ #
+
+    def create_teacher_invitation(
+        self,
+        invitation_id: UUID,
+        email: str,
+        token: str,
+        invited_by_actor_id: UUID | None,
+        expires_at: datetime,
+    ) -> None:
+        """Insert a new teacher invitation."""
+        _require_uuid(invitation_id, "invitation_id")
+        if not email or not email.strip():
+            raise ValueError("email must be a non-empty string.")
+        if not token or not token.strip():
+            raise ValueError("token must be a non-empty string.")
+        if invited_by_actor_id is not None:
+            _require_uuid(invited_by_actor_id, "invited_by_actor_id")
+
+        now = datetime.now(timezone.utc)
+        self._connection.execute(
+            """
+            INSERT INTO public.teacher_invitations (
+                invitation_id,
+                email,
+                token,
+                invited_by_actor_id,
+                expires_at,
+                used_at,
+                created_at
+            )
+            VALUES (%s, %s, %s, %s, %s, NULL, %s)
+            """,
+            (
+                invitation_id,
+                email.strip().lower(),
+                token.strip(),
+                invited_by_actor_id,
+                expires_at,
+                now,
+            ),
+        )
+
+    def get_teacher_invitation_by_token(
+        self,
+        token: str,
+        *,
+        for_update: bool = False,
+    ) -> dict | None:
+        """Return an unused, unexpired teacher invitation by token.
+
+        Returns a dict with keys: invitation_id, email, token,
+        invited_by_actor_id, expires_at, used_at, created_at.
+        """
+        if not token or not token.strip():
+            raise ValueError("token must be a non-empty string.")
+
+        lock_clause = " FOR UPDATE" if for_update else ""
+        cursor = self._connection.execute(
+            f"""
+            SELECT
+                invitation_id,
+                email,
+                token,
+                invited_by_actor_id,
+                expires_at,
+                used_at,
+                created_at
+            FROM public.teacher_invitations
+            WHERE token = %s
+              AND used_at IS NULL
+              AND expires_at > now(){lock_clause}
+            """,
+            (token.strip(),),
+        )
+        row = cursor.fetchone()
+        if row is None:
+            return None
+        return {
+            "invitation_id": row[0],
+            "email": row[1],
+            "token": row[2],
+            "invited_by_actor_id": row[3],
+            "expires_at": row[4],
+            "used_at": row[5],
+            "created_at": row[6],
+        }
+
+    def mark_teacher_invitation_used(
+        self,
+        invitation_id: UUID,
+        used_at: datetime,
+    ) -> bool:
+        """Mark a teacher invitation as used. Returns False if not found."""
+        _require_uuid(invitation_id, "invitation_id")
+        cursor = self._connection.execute(
+            """
+            UPDATE public.teacher_invitations
+               SET used_at = %s
+             WHERE invitation_id = %s
+               AND used_at IS NULL
+            """,
+            (used_at, invitation_id),
+        )
+        return cursor.rowcount > 0
+
+    def get_teacher_invitation_by_email(
+        self,
+        email: str,
+    ) -> dict | None:
+        """Return an unused, unexpired teacher invitation by email."""
+        if not email or not email.strip():
+            raise ValueError("email must be a non-empty string.")
+
+        cursor = self._connection.execute(
+            """
+            SELECT
+                invitation_id,
+                email,
+                token,
+                invited_by_actor_id,
+                expires_at,
+                used_at,
+                created_at
+            FROM public.teacher_invitations
+            WHERE email = %s
+              AND used_at IS NULL
+              AND expires_at > now()
+            ORDER BY created_at DESC
+            LIMIT 1
+            """,
+            (email.strip().lower(),),
+        )
+        row = cursor.fetchone()
+        if row is None:
+            return None
+        return {
+            "invitation_id": row[0],
+            "email": row[1],
+            "token": row[2],
+            "invited_by_actor_id": row[3],
+            "expires_at": row[4],
+            "used_at": row[5],
+            "created_at": row[6],
+        }

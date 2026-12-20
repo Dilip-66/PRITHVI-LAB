@@ -7,10 +7,13 @@
  */
 
 import {
+  addMeasurementReadingAuthed,
   addTrialAuthed,
   ApiError,
   saveExplanationAuthed,
+  saveMeasurementPredictionAuthed,
   savePredictionAuthed,
+  updateMeasurementConfigurationAuthed,
 } from "@/lib/api";
 import {
   deleteSyncedOps,
@@ -20,6 +23,9 @@ import {
   type PredictionPayload,
   type TrialPayload,
   type ExplanationPayload,
+  type MeasurementConfigurationPayload,
+  type MeasurementPredictionPayload,
+  type MeasurementReadingPayload,
 } from "./offline";
 
 export interface FlushResult {
@@ -28,7 +34,7 @@ export interface FlushResult {
   remaining: number;
 }
 
-async function flushOne(op: PendingOp, token: string, attemptId: string): Promise<"synced" | "failed"> {
+export async function flushOne(op: PendingOp, token: string, attemptId: string): Promise<"synced" | "failed"> {
   try {
     if (op.entity_type === "prediction") {
       const payload = op.payload as PredictionPayload;
@@ -65,6 +71,41 @@ async function flushOne(op: PendingOp, token: string, attemptId: string): Promis
       return "synced";
     }
 
+    if (op.entity_type === "measurement_reading") {
+      const payload = op.payload as MeasurementReadingPayload;
+      try {
+        await addMeasurementReadingAuthed(
+          attemptId,
+          {
+            main_scale_reading_mm: payload.main_scale_reading_mm,
+            scale_division: payload.scale_division,
+            trial_number: payload.trial_number,
+            note: payload.note ?? null,
+          },
+          token,
+        );
+      } catch (error) {
+        // A duplicate trial number means a previous flush landed it.
+        if (error instanceof ApiError && error.status === 409) {
+          return "synced";
+        }
+        throw error;
+      }
+      return "synced";
+    }
+
+    if (op.entity_type === "measurement_prediction") {
+      const payload = op.payload as MeasurementPredictionPayload;
+      await saveMeasurementPredictionAuthed(attemptId, payload, token);
+      return "synced";
+    }
+
+    if (op.entity_type === "measurement_configuration") {
+      const payload = op.payload as MeasurementConfigurationPayload;
+      await updateMeasurementConfigurationAuthed(attemptId, payload, token);
+      return "synced";
+    }
+
     return "synced";
   } catch (error) {
     const message = error instanceof Error ? error.message : "Sync failed.";
@@ -73,8 +114,12 @@ async function flushOne(op: PendingOp, token: string, attemptId: string): Promis
   }
 }
 
-export async function flushPendingOps(attemptId: string, token: string): Promise<FlushResult> {
-  const ops = await listPendingOps(attemptId);
+export async function flushPendingOps(
+  attemptId: string,
+  token: string,
+  actorId?: string,
+): Promise<FlushResult> {
+  const ops = await listPendingOps(attemptId, actorId);
   let synced = 0;
   let failed = 0;
 
@@ -98,7 +143,7 @@ export async function flushPendingOps(attemptId: string, token: string): Promise
   }
 
   await deleteSyncedOps(attemptId);
-  const remaining = (await listPendingOps(attemptId)).filter(
+  const remaining = (await listPendingOps(attemptId, actorId)).filter(
     (op) => op.sync_status !== "synced",
   ).length;
 

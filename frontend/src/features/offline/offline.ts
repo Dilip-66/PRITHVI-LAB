@@ -15,10 +15,23 @@ export type SyncStatus = "pending" | "syncing" | "synced" | "failed";
 
 export interface PendingOp {
   id: string;
-  entity_type: "prediction" | "trial" | "explanation";
+  entity_type:
+    | "prediction"
+    | "trial"
+    | "explanation"
+    | "measurement_prediction"
+    | "measurement_reading"
+    | "measurement_configuration";
   attempt_id: string;
+  actor_id: string | null;
   created_at: string;
-  payload: PredictionPayload | TrialPayload | ExplanationPayload;
+  payload:
+    | PredictionPayload
+    | TrialPayload
+    | ExplanationPayload
+    | MeasurementPredictionPayload
+    | MeasurementReadingPayload
+    | MeasurementConfigurationPayload;
   sync_status: SyncStatus;
   local_revision: number;
   last_error?: string;
@@ -39,6 +52,29 @@ export interface TrialPayload {
 
 export interface ExplanationPayload {
   explanation: string;
+}
+
+export interface MeasurementReadingPayload {
+  trial_number: number;
+  main_scale_reading_mm: number;
+  scale_division: number;
+  note?: string | null;
+}
+
+export interface MeasurementPredictionPayload {
+  predicted_value_mm: number;
+  explanation: string | null;
+  confidence: number | null;
+}
+
+export interface MeasurementConfigurationPayload {
+  unit?: string;
+  zero_error_mm?: number;
+  main_scale_division_mm?: number;
+  vernier_divisions?: number;
+  pitch_mm?: number;
+  thimble_divisions?: number;
+  max_range_mm?: number | null;
 }
 
 export interface WorkspaceMirror {
@@ -105,16 +141,25 @@ export function newStableId(): string {
 /* --------------------------------------------------------------- */
 
 export async function enqueueOp(
-  op: Omit<PendingOp, "id" | "created_at" | "sync_status" | "local_revision"> &
-    Partial<Pick<PendingOp, "id" | "created_at" | "sync_status" | "local_revision">>,
+  op: Omit<
+    PendingOp,
+    "id" | "created_at" | "sync_status" | "local_revision" | "actor_id"
+  > &
+    Partial<
+      Pick<
+        PendingOp,
+        "id" | "created_at" | "sync_status" | "local_revision" | "actor_id"
+      >
+    >,
 ): Promise<PendingOp> {
   const record: PendingOp = {
     id: op.id ?? newStableId(),
     entity_type: op.entity_type,
     attempt_id: op.attempt_id,
+    actor_id: op.actor_id ?? null,
     created_at: op.created_at ?? new Date().toISOString(),
     payload: op.payload,
-    sync_status: "pending",
+    sync_status: op.sync_status ?? "pending",
     local_revision: op.local_revision ?? 1,
     last_error: op.last_error,
   };
@@ -122,15 +167,21 @@ export async function enqueueOp(
   return record;
 }
 
-export async function listPendingOps(attemptId: string): Promise<PendingOp[]> {
+export async function listPendingOps(
+  attemptId: string,
+  actorId?: string | null,
+): Promise<PendingOp[]> {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction("pending_ops", "readonly");
     const index = transaction.objectStore("pending_ops").index("by_attempt");
     const request = index.getAll(attemptId);
     request.onsuccess = () => {
-      const rows = (request.result as PendingOp[]) ?? [];
+      let rows = (request.result as PendingOp[]) ?? [];
       rows.sort((a, b) => a.created_at.localeCompare(b.created_at));
+      if (actorId !== undefined) {
+        rows = rows.filter((row) => row.actor_id === actorId);
+      }
       resolve(rows);
     };
     request.onerror = () => reject(request.error);

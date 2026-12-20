@@ -144,6 +144,49 @@ export default function ReviewDetailPage({ params }: { params: Promise<{ attempt
             </div>
           </section>
 
+          {/* Precision measurement evidence */}
+          {detail.measurement ? (
+            <section className="t-card" aria-labelledby="measurement-heading">
+              <h2 id="measurement-heading" className="t-card-title" style={{ fontSize: 17 }}>Precision measurement evidence</h2>
+              {detail.measurement.configuration ? (
+                <div className="t-chip-row">
+                  <span className="t-chip">{detail.measurement.configuration.instrument === "vernier_caliper" ? "Vernier caliper" : "Micrometer"}</span>
+                  <span className="t-chip">Least count {detail.measurement.configuration.least_count_mm.toFixed(3)} mm</span>
+                  <span className="t-chip">Zero error {detail.measurement.configuration.zero_error_mm.toFixed(2)} mm</span>
+                  <span className="t-chip">Correction {detail.measurement.configuration.zero_correction_mm.toFixed(2)} mm</span>
+                </div>
+              ) : null}
+              {detail.measurement.prediction ? (
+                <p style={{ margin: "8px 0 0", fontSize: 14 }}>
+                  Predicted <strong>{detail.measurement.prediction.predicted_value_mm.toFixed(2)} mm</strong>
+                  {detail.measurement.prediction.explanation ? ` — “${detail.measurement.prediction.explanation}”` : ""}
+                </p>
+              ) : null}
+              {detail.measurement.readings.length === 0 ? (
+                <p className="t-help" style={{ margin: "8px 0 0" }}>No readings recorded.</p>
+              ) : (
+                <div className="t-table-wrap" style={{ marginTop: 8 }}>
+                  <table className="t-table">
+                    <thead><tr><th>#</th><th>Raw main scale</th><th>Division</th><th>Observed</th><th>Zero error</th><th>Corrected</th><th>Status</th></tr></thead>
+                    <tbody>
+                      {detail.measurement.readings.map((reading) => (
+                        <tr key={reading.trial_number}>
+                          <td>{reading.trial_number}</td>
+                          <td>{reading.main_scale_reading_mm}</td>
+                          <td>{reading.scale_division}</td>
+                          <td>{reading.observed_mm.toFixed(3)}</td>
+                          <td>{reading.zero_error_mm.toFixed(2)}</td>
+                          <td>{reading.corrected_mm.toFixed(3)}</td>
+                          <td>{reading.status}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          ) : null}
+
           {/* Prediction */}
           <section className="t-card" aria-labelledby="prediction-heading">
             <h2 id="prediction-heading" className="t-card-title" style={{ fontSize: 17 }}>Prediction (committed)</h2>
@@ -212,8 +255,16 @@ export default function ReviewDetailPage({ params }: { params: Promise<{ attempt
             )}
             {detail.results ? (
               <div className="t-chip-row" style={{ marginTop: 4 }}>
-                <span className="t-chip">Avg period {detail.results.average_period_s.toFixed(3)} s</span>
-                {detail.results.standard_deviation_s !== null ? <span className="t-chip">σ {detail.results.standard_deviation_s.toFixed(4)} s</span> : null}
+                {detail.results.average_period_s != null ? (
+                  <span className="t-chip">Avg period {detail.results.average_period_s.toFixed(3)} s</span>
+                ) : null}
+                {detail.results.standard_deviation_s != null ? <span className="t-chip">σ {detail.results.standard_deviation_s.toFixed(4)} s</span> : null}
+                {detail.results.mean_corrected_mm != null ? (
+                  <span className="t-chip">Mean corrected {detail.results.mean_corrected_mm.toFixed(3)} mm</span>
+                ) : null}
+                {detail.results.combined_uncertainty_mm != null ? (
+                  <span className="t-chip">u {detail.results.combined_uncertainty_mm.toFixed(4)} mm</span>
+                ) : null}
                 {detail.results.comparison?.comparisons.experiment.percentage_error_percent != null ? (
                   <span className="t-chip">{detail.results.comparison.comparisons.experiment.percentage_error_percent.toFixed(2)}% from theory</span>
                 ) : null}

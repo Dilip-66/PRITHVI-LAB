@@ -56,6 +56,7 @@ export default function TeacherDashboard() {
           </p>
         </div>
         <Link className="t-btn" href="/teacher/investigations/new">+ New investigation</Link>
+        <Link className="t-btn t-btn--ghost" href="/teacher/invitations">Invite teacher</Link>
       </div>
 
       <div className="t-kpi-grid">

@@ -34,6 +34,17 @@ class GroupAttemptCreateRequest(BaseModel):
     length_m: float = Field(default=1.0, gt=0, le=10)
     gravity_m_s2: float = Field(default=9.81, gt=0, le=30)
     release_angle_deg: float = Field(default=10.0, gt=0, le=90)
+    # Optional precision-measurement configuration (ignored by pendulum
+    # investigations). The instrument specification always comes from the
+    # client-entered configuration, never from an assumed default.
+    instrument: str | None = None
+    unit: str = Field(default="mm", pattern="^(mm|cm)$")
+    zero_error_mm: float = Field(default=0.0, ge=-1, le=1)
+    main_scale_division_mm: float = Field(default=1.0, gt=0, le=10)
+    vernier_divisions: int = Field(default=50, gt=0, le=200)
+    pitch_mm: float = Field(default=0.5, gt=0, le=10)
+    thimble_divisions: int = Field(default=50, gt=0, le=200)
+    max_range_mm: float | None = Field(default=None, gt=0, le=1000)
 
 
 class GroupAttemptSubmitRequest(BaseModel):
@@ -80,6 +91,14 @@ def create_or_get_attempt(
             length_m=payload.length_m,
             gravity_m_s2=payload.gravity_m_s2,
             release_angle_deg=payload.release_angle_deg,
+            instrument=payload.instrument,
+            unit=payload.unit,
+            zero_error_mm=payload.zero_error_mm,
+            main_scale_division_mm=payload.main_scale_division_mm,
+            vernier_divisions=payload.vernier_divisions,
+            pitch_mm=payload.pitch_mm,
+            thimble_divisions=payload.thimble_divisions,
+            max_range_mm=payload.max_range_mm,
         )
     except Exception as exc:
         raise _handle(exc) from exc

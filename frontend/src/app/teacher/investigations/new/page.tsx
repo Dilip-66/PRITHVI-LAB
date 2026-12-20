@@ -14,32 +14,85 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/common/States
 
 const STEPS = ["Classroom", "Experiment", "Groups", "Setup", "Review", "Create"] as const;
 
-const EXPERIMENT = {
-  key: "simple-pendulum",
-  title: "Simple Pendulum",
-  subject: "Physics",
-  grade: "Classes 8–10",
-  version: "1.0.0",
-  duration: "35–45 min",
-  objectives: [
-    "Measure the period of a simple pendulum",
-    "Relate period to length and gravity",
-    "Compare theory, simulation and physical measurement",
-  ],
-  materials: [
-    "Retort stand with clamp",
-    "Light string (about 1 m)",
-    "Metal bob or a stone tied in a cloth",
-    "Stopwatch or phone timer",
-    "Metre scale",
-  ],
-  alternatives: ["A bunch of keys tied with string works as a bob", "Any rigid support works as a retort stand substitute"],
-  safety: [
-    "Keep the swing amplitude small (below 15°)",
-    "No one should stand in the swing path",
-    "Secure the clamp firmly before releasing the bob",
-  ],
-};
+const EXPERIMENTS = [
+  {
+    key: "simple-pendulum",
+    title: "Simple Pendulum",
+    subject: "Physics",
+    grade: "Classes 8–10",
+    version: "1.0.0",
+    duration: "35–45 min",
+    objectives: [
+      "Measure the period of a simple pendulum",
+      "Relate period to length and gravity",
+      "Compare theory, simulation and physical measurement",
+    ],
+    materials: [
+      "Retort stand with clamp",
+      "Light string (about 1 m)",
+      "Metal bob or a stone tied in a cloth",
+      "Stopwatch or phone timer",
+      "Metre scale",
+    ],
+    alternatives: ["A bunch of keys tied with string works as a bob", "Any rigid support works as a retort stand substitute"],
+    safety: [
+      "Keep the swing amplitude small (below 15°)",
+      "No one should stand in the swing path",
+      "Secure the clamp firmly before releasing the bob",
+    ],
+  },
+  {
+    key: "vernier-micrometer",
+    title: "Vernier Caliper",
+    subject: "Physics",
+    grade: "Classes 8–10",
+    version: "1.0.0",
+    duration: "30–40 min",
+    objectives: [
+      "Read the main scale and the coinciding vernier division",
+      "Determine the least count from the scale specification",
+      "Correct readings for positive or negative zero error",
+    ],
+    materials: [
+      "Vernier caliper (0.02 mm)",
+      "Cylindrical specimen",
+      "Lens paper",
+      "Notebook",
+    ],
+    alternatives: ["Any caliper with a stated least count works"],
+    safety: [
+      "Close the jaws gently — never force the slide",
+      "Handle the specimen so it does not roll off the bench",
+    ],
+  },
+  {
+    key: "micrometer",
+    title: "Micrometer Screw Gauge",
+    subject: "Physics",
+    grade: "Classes 8–10",
+    version: "1.0.0",
+    duration: "30–40 min",
+    objectives: [
+      "Read the sleeve scale and the thimble division",
+      "Determine the least count from pitch and thimble divisions",
+      "Correct readings for positive or negative zero error",
+    ],
+    materials: [
+      "Micrometer screw gauge (0.01 mm)",
+      "Thin specimen or sheet",
+      "Lens paper",
+      "Notebook",
+    ],
+    alternatives: ["Any micrometer with a stated pitch and thimble divisions works"],
+    safety: [
+      "Use the ratchet — never overtighten the thimble",
+      "Clean the anvil faces before closing",
+    ],
+  },
+] as const;
+
+type ExperimentOption = (typeof EXPERIMENTS)[number];
+
 
 type GroupMode = "reuse" | "fresh" | "none";
 type AccessMode = "shared_device" | "student_devices";
@@ -56,6 +109,8 @@ function InvestigationWizard() {
   const [freshGroupCount, setFreshGroupCount] = useState(3);
   const [freshGroupNames, setFreshGroupNames] = useState("");
   const [title, setTitle] = useState("Simple Pendulum — Investigation");
+  const [experimentKey, setExperimentKey] = useState<string>("simple-pendulum");
+  const experiment = (EXPERIMENTS.find((item) => item.key === experimentKey) ?? EXPERIMENTS[0]) as ExperimentOption;
   const [accessMode, setAccessMode] = useState<AccessMode>("shared_device");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -101,8 +156,8 @@ function InvestigationWizard() {
         classroom_id: selectedClassroom,
         title: title.trim(),
         access_mode: accessMode,
-        experiment_key: EXPERIMENT.key,
-        experiment_version: EXPERIMENT.version,
+        experiment_key: experiment.key,
+        experiment_version: experiment.version,
         groups: resolvedGroups ?? undefined,
       });
       router.push(`/teacher/investigations/${session.session_id}`);
@@ -174,11 +229,31 @@ function InvestigationWizard() {
       {step === 1 && (
         <section aria-labelledby="step-experiment">
           <h2 id="step-experiment" className="t-section-title">Choose the experiment</h2>
+          <div className="t-grid-3" style={{ marginTop: 12 }}>
+            {EXPERIMENTS.map((option) => (
+              <label key={option.key} className={`t-card${experimentKey === option.key ? " t-card--active" : ""}`} style={{ cursor: "pointer" }}>
+                <input
+                  type="radio"
+                  name="experiment"
+                  className="sr-only"
+                  checked={experimentKey === option.key}
+                  onChange={() => {
+                    setExperimentKey(option.key);
+                    setTitle(`${option.title} — Investigation`);
+                  }}
+                />
+                <span className="t-side-kicker" style={{ borderColor: "var(--ink)", color: "var(--ink)", alignSelf: "flex-start" }}>{option.subject}</span>
+                <span className="t-card-title">{option.title}</span>
+                <span className="t-card-sub">{option.grade} · {option.duration} · v{option.version}</span>
+              </label>
+            ))}
+          </div>
+
           <div className="t-card t-card--active" style={{ marginTop: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
               <div>
-                <h3 className="t-card-title">{EXPERIMENT.title}</h3>
-                <p className="t-card-sub" style={{ margin: 0 }}>{EXPERIMENT.subject} · {EXPERIMENT.grade} · {EXPERIMENT.duration} · experiment v{EXPERIMENT.version}</p>
+                <h3 className="t-card-title">{experiment.title}</h3>
+                <p className="t-card-sub" style={{ margin: 0 }}>{experiment.subject} · {experiment.grade} · {experiment.duration} · experiment v{experiment.version}</p>
               </div>
               <span className="exp-badge exp-badge--live">Live now</span>
             </div>
@@ -186,21 +261,21 @@ function InvestigationWizard() {
               <div>
                 <div className="t-label">Learning objectives</div>
                 <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 13, lineHeight: 1.6 }}>
-                  {EXPERIMENT.objectives.map((item) => <li key={item}>{item}</li>)}
+                  {experiment.objectives.map((item) => <li key={item}>{item}</li>)}
                 </ul>
                 <div className="t-label" style={{ marginTop: 10 }}>Materials</div>
                 <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 13, lineHeight: 1.6 }}>
-                  {EXPERIMENT.materials.map((item) => <li key={item}>{item}</li>)}
+                  {experiment.materials.map((item) => <li key={item}>{item}</li>)}
                 </ul>
-                <div className="t-help" style={{ marginTop: 8 }}>Approved alternatives: {EXPERIMENT.alternatives.join("; ")}.</div>
+                <div className="t-help" style={{ marginTop: 8 }}>Approved alternatives: {experiment.alternatives.join("; ")}.</div>
               </div>
               <div>
                 <div className="t-label">Safety</div>
                 <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 13, lineHeight: 1.6 }}>
-                  {EXPERIMENT.safety.map((item) => <li key={item}>{item}</li>)}
+                  {experiment.safety.map((item) => <li key={item}>{item}</li>)}
                 </ul>
                 <div className="lab-banner lab-banner--info" style={{ marginTop: 12, marginBottom: 0 }}>
-                  Physical trials are recorded by each group on the bench. Teacher supervision required for the swing path.
+                  Measurements are recorded by each group on the bench. Teacher supervision required.
                 </div>
               </div>
             </div>
@@ -290,7 +365,7 @@ function InvestigationWizard() {
               <dt className="t-label" style={{ margin: 0 }}>Classroom</dt>
               <dd style={{ margin: 0, fontWeight: 700 }}>{classroom ? `${classroom.name} (Grade ${classroom.grade_level}, ${classroom.academic_year})` : "—"}</dd>
               <dt className="t-label" style={{ margin: 0 }}>Experiment</dt>
-              <dd style={{ margin: 0 }}>{EXPERIMENT.title} · v{EXPERIMENT.version}</dd>
+              <dd style={{ margin: 0 }}>{experiment.title} · v{experiment.version}</dd>
               <dt className="t-label" style={{ margin: 0 }}>Groups</dt>
               <dd style={{ margin: 0 }}>
                 {groupMode === "reuse"
@@ -306,9 +381,9 @@ function InvestigationWizard() {
               <dt className="t-label" style={{ margin: 0 }}>Access mode</dt>
               <dd style={{ margin: 0 }}>{accessMode === "shared_device" ? "Shared classroom device" : "Student-owned devices"}</dd>
               <dt className="t-label" style={{ margin: 0 }}>Materials</dt>
-              <dd style={{ margin: 0 }}>{EXPERIMENT.materials.slice(0, 3).join(", ")}…</dd>
+              <dd style={{ margin: 0 }}>{experiment.materials.slice(0, 3).join(", ")}…</dd>
               <dt className="t-label" style={{ margin: 0 }}>Safety</dt>
-              <dd style={{ margin: 0 }}>{EXPERIMENT.safety[0]}</dd>
+              <dd style={{ margin: 0 }}>{experiment.safety[0]}</dd>
             </dl>
           </div>
           <p className="t-help" style={{ marginTop: 10 }}>

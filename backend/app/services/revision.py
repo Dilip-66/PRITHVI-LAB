@@ -33,6 +33,10 @@ def create_experiment_revision(
         theory=experiment.theory,
         trials=experiment.trials,
         explanation=experiment.explanation,
+        experiment_type=experiment.experiment_type,
+        measurement_configuration=experiment.measurement_configuration,
+        measurement_prediction=experiment.measurement_prediction,
+        measurement_readings=experiment.measurement_readings,
     )
 
     return ExperimentRevision(

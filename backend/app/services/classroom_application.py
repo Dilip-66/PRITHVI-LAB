@@ -8,7 +8,7 @@ from app.core.domain_errors import (
     NotFoundError,
     PermissionDeniedError,
 )
-from app.models.identity import Actor
+from app.models.identity import Actor, ActorStatus, ActorType
 from app.models.investigation import Classroom
 
 
@@ -48,6 +48,15 @@ class ClassroomApplicationService:
         grade_level: str,
         academic_year: str,
     ) -> Classroom:
+        if actor.actor_type is not ActorType.TEACHER:
+            raise PermissionDeniedError(
+                "Only teachers can create classrooms."
+            )
+        if actor.status is not ActorStatus.ACTIVE:
+            raise PermissionDeniedError(
+                "Actor must be active to create a classroom."
+            )
+
         now = _now()
         classroom = Classroom(
             classroom_id=uuid4(),

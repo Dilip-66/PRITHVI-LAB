@@ -11,6 +11,7 @@ from app.api.v1 import (
     investigation_sessions,
     pendulum,
     student_access,
+    teacher_auth,
     teacher_classrooms,
     teacher_overview,
     teacher_reviews,
@@ -41,6 +42,11 @@ api_router.include_router(
 api_router.include_router(
     teacher_classrooms.router,
     prefix="/classrooms",
+)
+
+api_router.include_router(
+    teacher_auth.router,
+    prefix="/teacher",
 )
 
 api_router.include_router(

@@ -4,16 +4,18 @@ import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { setToken } from "@/lib/api";
 import {
+  getStoredInvitationToken,
   isSupabaseConfigured,
   sendPasswordReset,
+  setStoredInvitationToken,
   signInWithPassword,
+  syncTeacherProfile,
   verifyDevToken,
 } from "@/lib/auth";
 
 export function TeacherLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  // Only allow same-site relative redirects — anything else falls back to the dashboard.
   const rawNext = searchParams.get("next") ?? "/teacher/dashboard";
   const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/teacher/dashboard";
 
@@ -27,8 +29,27 @@ export function TeacherLoginForm() {
 
   const supabaseMode = isSupabaseConfigured;
 
-  const finish = (accessToken: string) => {
+  const finish = async (accessToken: string) => {
     setToken(accessToken);
+
+    // Sync the teacher actor: create it if it doesn't exist yet. Pass the
+    // stored invitation token so registration can complete when Supabase
+    // requires email confirmation before issuing a session.
+    const displayName =
+      window.localStorage.getItem("prithvix_student_display_name") || undefined;
+    const invitationToken = getStoredInvitationToken();
+    try {
+      await syncTeacherProfile(displayName, invitationToken || undefined);
+      setStoredInvitationToken("");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Teacher account not found. Please create an account first."
+      );
+      setBusy(false);
+      return;
+    }
     router.replace(next);
   };
 
@@ -57,7 +78,7 @@ export function TeacherLoginForm() {
       const result = supabaseMode
         ? await signInWithPassword(email, password)
         : await verifyDevToken(devToken);
-      finish(result.accessToken);
+      await finish(result.accessToken);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed. Try again.");
     } finally {
@@ -125,10 +146,10 @@ export function TeacherLoginForm() {
           </div>
 
           <div className="t-field">
-            <label className="t-label" htmlFor="login-password">Password</label>
+            <label className="t-label" htmlFor="teacher-password">Password</label>
             <div style={{ position: "relative" }}>
               <input
-                id="login-password"
+                id="teacher-password"
                 className="t-input"
                 type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
@@ -209,7 +230,25 @@ export function TeacherLoginForm() {
         Students don’t sign in here — they join with their session code at{" "}
         <a href="/join" style={{ color: "var(--orange)", fontWeight: 700 }}>/join</a>.
       </p>
-
+      <p className="t-help" style={{ margin: "6px 0 0", textAlign: "center" }}>
+        New to PRITHVI LAB?{" "}
+        <button
+          type="button"
+          onClick={() => router.push("/teacher/signup")}
+          style={{
+            background: "none",
+            border: "none",
+            padding: 0,
+            cursor: "pointer",
+            color: "var(--orange)",
+            fontWeight: 700,
+            fontSize: "inherit",
+          }}
+        >
+          Create a teacher account
+        </button>
+        .
+      </p>
     </form>
   );
 }

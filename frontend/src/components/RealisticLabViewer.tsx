@@ -1,105 +1,88 @@
 
 "use client";
 
-import { Suspense, useMemo } from "react";
-import { Canvas } from "@react-three/fiber";
-import { Html, OrbitControls, useGLTF } from "@react-three/drei";
-import * as THREE from "three";
+import { useState } from "react";
+import dynamic from "next/dynamic";
 
-function LaboratoryModel() {
-  const { scene } = useGLTF(
-    "/models/cozy-science-lab/pendulum.glb"
-  );
+const PhysicsLab = dynamic(() => import("@/components/PhysicsLab"), {
+  ssr: false,
+  loading: () => (
+    <div
+      className="flex flex-col items-center justify-center h-full bg-[#1a1a1a]"
+    >
+      <span className="text-slate-400 text-xs">Loading physics laboratory…</span>
+    </div>
+  ),
+});
 
-  const model = useMemo(() => {
-    const clone = scene.clone(true);
+const ChemistryLab = dynamic(() => import("@/components/ChemistryLab"), {
+  ssr: false,
+  loading: () => (
+    <div
+      className="flex flex-col items-center justify-center h-full bg-[#f1f5f9]"
+    >
+      <span className="text-slate-500 text-xs">Loading chemistry laboratory…</span>
+    </div>
+  ),
+});
 
-    const bounds = new THREE.Box3().setFromObject(clone);
-    const center = bounds.getCenter(new THREE.Vector3());
+type LabId = "physics" | "chemistry";
 
-    clone.position.x -= center.x;
-    clone.position.z -= center.z;
-    clone.position.y -= bounds.min.y;
-
-    return clone;
-  }, [scene]);
-
-  return <primitive object={model} />;
-}
-
-function Loading() {
-  return (
-    <Html center>
-      <div className="rounded-xl bg-slate-950 px-5 py-3 text-white">
-        Loading complete laboratory...
-      </div>
-    </Html>
-  );
-}
+const LABS: { id: LabId; label: string; color: string; bg: string }[] = [
+  { id: "physics", label: "Physics Lab", color: "#c8ff2e", bg: "#1a1a1a" },
+  {
+    id: "chemistry",
+    label: "Chemistry Lab",
+    color: "#34d399",
+    bg: "#f1f5f9",
+  },
+];
 
 export default function RealisticLabViewer() {
+  const [activeLab, setActiveLab] = useState<LabId>("physics");
+  const active = LABS.find((l) => l.id === activeLab)!;
+
   return (
     <div className="relative h-screen w-full overflow-hidden bg-[#9caeb8]">
-      <div className="pointer-events-none absolute left-6 top-6 z-10 rounded-xl border border-white/20 bg-slate-950/80 px-5 py-4 text-white backdrop-blur">
-        <p className="text-xs tracking-[0.2em] text-cyan-300">
-          PRITHVI LAB
-        </p>
-        <h1 className="mt-1 text-xl font-bold">
-          Research Laboratory
-        </h1>
-        <p className="mt-1 text-xs text-slate-300">
-          Realistic 3D Environment
-        </p>
+      {/* Left column: branding + lab selector */}
+      <div className="absolute left-6 top-6 z-30 flex flex-col gap-3">
+        <div className="rounded-xl border border-white/20 bg-slate-950/80 px-5 py-4 text-white backdrop-blur shadow-xl">
+          <p className="text-xs font-semibold tracking-[0.2em] text-cyan-300">
+            PRITHVI LAB
+          </p>
+          <p className="mt-1 text-lg font-bold">{active.label}</p>
+          <p className="mt-1 text-xs text-slate-300">
+            Interactive 3D Environment
+          </p>
+        </div>
+
+        <div className="flex gap-2">
+          {LABS.map((lab) => (
+            <button
+              key={lab.id}
+              type="button"
+              onClick={() => setActiveLab(lab.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                activeLab === lab.id
+                  ? `bg-white text-[#161616] border-white shadow-md`
+                  : `bg-slate-950/60 text-slate-200 border-slate-500/40`
+              }`}
+              style={{ color: lab.color }}
+              aria-pressed={activeLab === lab.id}
+            >
+              {lab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <Canvas
-        shadows
-        dpr={[1, 1.5]}
-        camera={{
-          position: [15, 11, 18],
-          fov: 45,
-          near: 0.1,
-          far: 100,
-        }}
-        gl={{ antialias: true, powerPreference: "high-performance" }}
-      >
-        <color attach="background" args={["#a9bbc4"]} />
+      {/* Active 3D lab scene */}
+      {activeLab === "physics" ? <PhysicsLab /> : <ChemistryLab />}
 
-        <ambientLight intensity={1.4} />
-
-        <directionalLight
-          position={[8, 15, 10]}
-          intensity={2.2}
-          castShadow
-          shadow-mapSize={[2048, 2048]}
-        />
-
-        <directionalLight
-          position={[-10, 8, -8]}
-          intensity={0.8}
-          color="#d5e8ff"
-        />
-
-        <Suspense fallback={<Loading />}>
-          <LaboratoryModel />
-        </Suspense>
-
-        <OrbitControls
-          makeDefault
-          target={[0, 1, 0]}
-          enableDamping
-          dampingFactor={0.06}
-          minDistance={4}
-          maxDistance={35}
-          maxPolarAngle={Math.PI / 2}
-        />
-      </Canvas>
-
-      <div className="pointer-events-none absolute bottom-5 left-6 rounded-lg bg-slate-950/75 px-4 py-2 text-xs text-white">
-        Drag to rotate · Scroll to zoom · Right-click to pan
+      {/* Bottom-left: controls hint */}
+      <div className="pointer-events-none absolute bottom-6 left-6 z-30 rounded-lg bg-slate-950/85 px-4 py-2 text-xs text-slate-300 backdrop-blur">
+        Drag: Rotate · Scroll: Zoom · Right-click: Pan
       </div>
     </div>
   );
 }
-
-useGLTF.preload("/models/cozy-science-lab/pendulum.glb");

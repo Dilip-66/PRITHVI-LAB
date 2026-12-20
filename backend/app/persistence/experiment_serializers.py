@@ -15,6 +15,11 @@ from app.models.experiment import (
     ExperimentEvidenceSnapshot,
     ExperimentRevision,
     ExperimentStatus,
+    ExperimentType,
+    MeasurementConfiguration,
+    MeasurementInstrument,
+    MeasurementPrediction,
+    MeasurementReading,
     PendulumConfiguration,
     PredictionEvidence,
     SimulationProvenance,
@@ -51,8 +56,10 @@ def _datetime_from_json(value: str | None) -> datetime | None:
 # ---------------------------------------------------------------------
 
 def configuration_to_record(
-    configuration: PendulumConfiguration,
-) -> dict[str, Any]:
+    configuration: PendulumConfiguration | None,
+) -> dict[str, Any] | None:
+    if configuration is None:
+        return None
     return {
         "length_m": configuration.length_m,
         "gravity_m_s2": configuration.gravity_m_s2,
@@ -61,13 +68,152 @@ def configuration_to_record(
 
 
 def configuration_from_record(
-    row: Mapping[str, Any],
-) -> PendulumConfiguration:
+    row: Mapping[str, Any] | None,
+) -> PendulumConfiguration | None:
+    if row is None:
+        return None
     return PendulumConfiguration(
         length_m=row["length_m"],
         gravity_m_s2=row["gravity_m_s2"],
         release_angle_deg=row["release_angle_deg"],
     )
+
+
+# ---------------------------------------------------------------------
+# MEASUREMENT EVIDENCE (Vernier caliper / micrometer)
+# ---------------------------------------------------------------------
+
+def measurement_configuration_to_record(
+    configuration: MeasurementConfiguration | None,
+) -> dict[str, Any] | None:
+    if configuration is None:
+        return None
+    return {
+        "instrument": configuration.instrument.value,
+        "unit": configuration.unit,
+        "zero_error_mm": configuration.zero_error_mm,
+        "main_scale_division_mm": configuration.main_scale_division_mm,
+        "vernier_divisions": configuration.vernier_divisions,
+        "pitch_mm": configuration.pitch_mm,
+        "thimble_divisions": configuration.thimble_divisions,
+        "max_range_mm": configuration.max_range_mm,
+    }
+
+
+def measurement_configuration_from_record(
+    row: Mapping[str, Any] | None,
+) -> MeasurementConfiguration | None:
+    if row is None:
+        return None
+    return MeasurementConfiguration(
+        instrument=MeasurementInstrument(row["instrument"]),
+        unit=row.get("unit", "mm"),
+        zero_error_mm=row.get("zero_error_mm", 0.0),
+        main_scale_division_mm=row.get("main_scale_division_mm", 1.0),
+        vernier_divisions=row.get("vernier_divisions", 50),
+        pitch_mm=row.get("pitch_mm", 0.5),
+        thimble_divisions=row.get("thimble_divisions", 50),
+        max_range_mm=row.get("max_range_mm"),
+    )
+
+
+def measurement_prediction_to_record(
+    prediction: MeasurementPrediction | None,
+) -> dict[str, Any] | None:
+    if prediction is None:
+        return None
+    return {
+        "submitted_at": _datetime_to_json(prediction.submitted_at),
+        "predicted_value_mm": prediction.predicted_value_mm,
+        "explanation": prediction.explanation,
+        "confidence": prediction.confidence,
+    }
+
+
+def measurement_prediction_from_record(
+    row: Mapping[str, Any] | None,
+) -> MeasurementPrediction | None:
+    if row is None:
+        return None
+    submitted_at = _datetime_from_json(row["submitted_at"])
+    if submitted_at is None:
+        raise ValueError("Measurement prediction submitted_at cannot be null.")
+    return MeasurementPrediction(
+        submitted_at=submitted_at,
+        predicted_value_mm=row["predicted_value_mm"],
+        explanation=row.get("explanation"),
+        confidence=row.get("confidence"),
+    )
+
+
+def measurement_reading_to_record(
+    reading: MeasurementReading,
+) -> dict[str, Any]:
+    return {
+        "trial_number": reading.trial_number,
+        "main_scale_reading_mm": reading.main_scale_reading_mm,
+        "scale_division": reading.scale_division,
+        "observed_mm": reading.observed_mm,
+        "zero_error_mm": reading.zero_error_mm,
+        "corrected_mm": reading.corrected_mm,
+        "created_at": _datetime_to_json(reading.created_at),
+        "note": reading.note,
+        "status": reading.status.value,
+    }
+
+
+def measurement_reading_from_record(
+    row: Mapping[str, Any],
+) -> MeasurementReading:
+    created_at = _datetime_from_json(row["created_at"])
+    if created_at is None:
+        raise ValueError("Measurement reading created_at cannot be null.")
+    return MeasurementReading(
+        trial_number=row["trial_number"],
+        main_scale_reading_mm=row["main_scale_reading_mm"],
+        scale_division=row["scale_division"],
+        observed_mm=row["observed_mm"],
+        zero_error_mm=row["zero_error_mm"],
+        corrected_mm=row["corrected_mm"],
+        created_at=created_at,
+        note=row.get("note"),
+        status=TrialStatus(row.get("status", "valid")),
+    )
+
+
+def measurement_evidence_to_record(
+    configuration: MeasurementConfiguration | None,
+    prediction: MeasurementPrediction | None,
+    readings: tuple[MeasurementReading, ...],
+) -> dict[str, Any] | None:
+    if configuration is None and prediction is None and not readings:
+        return None
+    return {
+        "configuration": measurement_configuration_to_record(configuration),
+        "prediction": measurement_prediction_to_record(prediction),
+        "readings": [measurement_reading_to_record(r) for r in readings],
+    }
+
+
+def measurement_evidence_from_record(row: Mapping[str, Any] | None) -> dict:
+    if not row:
+        return {
+            "configuration": None,
+            "prediction": None,
+            "readings": (),
+        }
+    return {
+        "configuration": measurement_configuration_from_record(
+            row.get("configuration")
+        ),
+        "prediction": measurement_prediction_from_record(
+            row.get("prediction")
+        ),
+        "readings": tuple(
+            measurement_reading_from_record(reading)
+            for reading in row.get("readings", [])
+        ),
+    }
 
 
 # ---------------------------------------------------------------------
@@ -241,6 +387,17 @@ def snapshot_to_record(
         "theory": theory_to_record(snapshot.theory),
         "trials": [trial_to_record(trial) for trial in snapshot.trials],
         "explanation": snapshot.explanation,
+        "experiment_type": snapshot.experiment_type.value,
+        "measurement_configuration": measurement_configuration_to_record(
+            snapshot.measurement_configuration
+        ),
+        "measurement_prediction": measurement_prediction_to_record(
+            snapshot.measurement_prediction
+        ),
+        "measurement_readings": [
+            measurement_reading_to_record(reading)
+            for reading in snapshot.measurement_readings
+        ],
     }
 
 
@@ -249,7 +406,7 @@ def snapshot_from_record(
 ) -> ExperimentEvidenceSnapshot:
     return ExperimentEvidenceSnapshot(
         title=row["title"],
-        configuration=configuration_from_record(row["configuration"]),
+        configuration=configuration_from_record(row.get("configuration")),
         prediction=prediction_from_record(row["prediction"]),
         simulation=simulation_from_record(row["simulation"]),
         theory=theory_from_record(row["theory"]),
@@ -257,6 +414,19 @@ def snapshot_from_record(
             trial_from_record(trial) for trial in row["trials"]
         ),
         explanation=row["explanation"],
+        experiment_type=ExperimentType(
+            row.get("experiment_type", ExperimentType.PENDULUM.value)
+        ),
+        measurement_configuration=measurement_configuration_from_record(
+            row.get("measurement_configuration")
+        ),
+        measurement_prediction=measurement_prediction_from_record(
+            row.get("measurement_prediction")
+        ),
+        measurement_readings=tuple(
+            measurement_reading_from_record(reading)
+            for reading in row.get("measurement_readings", [])
+        ),
     )
 
 
@@ -285,12 +455,21 @@ def experiment_to_record(
         "revision_number": experiment.revision_number,
         "created_at": experiment.created_at,
         "updated_at": experiment.updated_at,
+        "experiment_type": experiment.experiment_type.value,
+        "measurement_evidence": measurement_evidence_to_record(
+            experiment.measurement_configuration,
+            experiment.measurement_prediction,
+            experiment.measurement_readings,
+        ),
     }
 
 
 def experiment_from_record(
     row: Mapping[str, Any],
 ) -> Experiment:
+    measurement = measurement_evidence_from_record(
+        row.get("measurement_evidence")
+    )
     return Experiment(
         experiment_id=row["experiment_id"],
         group_id=row["group_id"],
@@ -307,6 +486,12 @@ def experiment_from_record(
         explanation=row["explanation"],
         status=ExperimentStatus(row["status"]),
         revision_number=row["revision_number"],
+        experiment_type=ExperimentType(
+            row.get("experiment_type", ExperimentType.PENDULUM.value)
+        ),
+        measurement_configuration=measurement["configuration"],
+        measurement_prediction=measurement["prediction"],
+        measurement_readings=measurement["readings"],
     )
 
 
